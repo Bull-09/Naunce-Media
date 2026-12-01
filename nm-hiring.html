@@ -103,7 +103,7 @@ textarea.in{min-height:110px;resize:vertical}
 <body>
 <header class="shell top">
   <a class="brand" href="/" aria-label="Nuance Media home"><img src="assets/logo.png" alt=""><span>Nuance Media</span></a>
-  <nav id="topnav" hidden><a class="pill-link" href="nm-admin.html">All forms</a><a class="pill-link" href="careers-meta-ads-manager.html" target="_blank" rel="noopener">Job page &#8599;</a><button class="pill-link" id="logout" type="button">Log out</button></nav>
+  <nav id="topnav" hidden><a class="pill-link" href="nm-admin.html">All forms</a><a class="pill-link" href="careers-media-buyer.html" target="_blank" rel="noopener">Job page &#8599;</a><button class="pill-link" id="logout" type="button">Log out</button></nav>
 </header>
 
 <main class="shell">
@@ -191,7 +191,7 @@ textarea.in{min-height:110px;resize:vertical}
     var sel = $('#role'), keep = sel.value, roles = Array.from(new Set(all.map(roleOf))).sort();
     sel.replaceChildren(new Option('All roles', ''));
     roles.forEach(function (r) { sel.add(new Option(r, r)); });
-    sel.value = roles.indexOf(keep) > -1 ? keep : (roles.indexOf('Meta Ads Manager') > -1 ? 'Meta Ads Manager' : '');
+    sel.value = roles.indexOf(keep) > -1 ? keep : (roles.indexOf('Media Buyer') > -1 ? 'Media Buyer' : '');
     var fe = $('#fExp'), fs = $('#fSpend');
     if (fe.options.length === 1) { EXP.forEach(function (x) { fe.add(new Option(x, x)); }); SPEND.forEach(function (x) { fs.add(new Option(x, x)); }); }
   }

@@ -59,17 +59,27 @@
     },
     {
       "source": "/hiring",
-      "destination": "/careers-meta-ads-manager.html",
+      "destination": "/careers-media-buyer.html",
       "permanent": false
     },
     {
       "source": "/careers/meta-ads-manager",
-      "destination": "/careers-meta-ads-manager.html",
+      "destination": "/careers-media-buyer.html",
       "permanent": false
     },
     {
       "source": "/apply",
-      "destination": "/careers-meta-ads-manager.html#apply",
+      "destination": "/careers-media-buyer.html#apply",
+      "permanent": false
+    },
+    {
+      "source": "/careers-meta-ads-manager.html",
+      "destination": "/careers-media-buyer.html",
+      "permanent": true
+    },
+    {
+      "source": "/careers/media-buyer",
+      "destination": "/careers-media-buyer.html",
       "permanent": false
     }
   ],
