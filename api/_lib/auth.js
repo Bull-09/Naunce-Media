@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 
-const PASSWORD_SALT = "52de293633ae9111632d34c25651ea2d";
-const PASSWORD_HASH = "e4bc31e6c91e5437b57d765e6c6cf7e9e98b2a68ed73779560ddc1537c5e8463";
+const PASSWORD_SALT = "f586de398d1fea1f852e24dd6095346f";
+const PASSWORD_HASH = "50d76a46599ede9eda98183f8e5f9ee53e9d5ce7d6ac11fb9c44bef7e10e2a03";
 const COOKIE_NAME = "nm_admin_session";
 const SESSION_TTL = 8 * 60 * 60;
 
