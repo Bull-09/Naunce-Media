@@ -520,3 +520,76 @@ html,body{overflow-x:clip}
   .svc-card{min-height:0;padding-bottom:130px}
   .svc-card .obj{width:118px;max-height:118px;right:10px;bottom:6px}
 }
+
+/* ======================= Careers: job page ======================= */
+.job-hero{position:relative;overflow:clip}
+.job-hero::before{content:"";position:absolute;right:-12%;top:-30%;width:60%;aspect-ratio:1;background:radial-gradient(closest-side,rgba(184,38,246,.14),transparent);pointer-events:none}
+.job-hero-grid{position:relative;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:clamp(28px,5vw,64px);align-items:center}
+.job-hero .h1{font-size:clamp(2.3rem,5.6vw,4.8rem)}
+.role-card{border-radius:24px;padding:clamp(22px,2.6vw,30px);background:var(--night);color:var(--on-night);box-shadow:0 40px 80px -40px rgba(60,10,90,.6),0 0 0 1px rgba(255,255,255,.04);display:grid;gap:18px;transform:perspective(1200px) rotateY(-6deg) rotateX(3deg);transition:transform .6s var(--ease)}
+.role-card:hover{transform:none}
+.rc-top{display:flex;justify-content:space-between;align-items:center}
+.rc-top img{width:32px;height:auto}
+.rc-live{display:inline-flex;align-items:center;gap:8px;font:600 .78rem/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--purple-hi)}
+.rc-live i{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:rc-pulse 2s infinite}
+@keyframes rc-pulse{70%{box-shadow:0 0 0 10px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+.role-card dl{margin:0;display:grid;gap:0;border-top:1px solid var(--night-line)}
+.role-card dl div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--night-line)}
+.role-card dt{color:var(--on-night-dim);font-size:.88rem}
+.role-card dd{margin:0;font-weight:600;text-align:right}
+.rc-btn{justify-content:center;background:var(--purple-bright)}
+.job-prose{gap:16px}
+.job-prose p{color:var(--dim);font-size:1.08rem;line-height:1.7}
+.job-prose b{color:var(--ink)}
+.own-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(12px,1.6vw,20px)}
+.own{grid-column:span 2;border:1px solid var(--line);border-radius:var(--r);padding:clamp(20px,2.4vw,28px);background:var(--bg);display:grid;gap:12px;align-content:start;transition:transform .25s var(--ease),box-shadow .25s,border-color .25s}
+.own:hover{transform:translateY(-3px);border-color:#cfb3ec;box-shadow:0 24px 48px -28px rgba(80,20,120,.35)}
+.own:nth-child(4),.own:nth-child(5){grid-column:span 3}
+.own ul{list-style:none;display:grid;gap:10px;margin:0;padding:0}
+.own li{position:relative;padding-left:22px;color:var(--dim)}
+.own li::before{content:"";position:absolute;left:0;top:.62em;width:10px;height:2px;border-radius:2px;background:var(--purple-bright)}
+.own-dark{background:var(--night);border-color:var(--night);color:var(--on-night)}
+.own-dark li{color:var(--on-night-dim)}
+.own-dark .num{color:var(--purple-hi)}
+.bring{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(14px,1.8vw,22px);align-items:start}
+.bonus{border-radius:var(--r);padding:clamp(22px,2.8vw,36px);background:linear-gradient(150deg,var(--purple-soft),#fff 70%);border:1px solid #e6d3f8;display:grid;gap:16px}
+.perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6vw,20px)}
+.perk{border:1px solid var(--line);border-radius:var(--r);padding:clamp(20px,2.4vw,28px);display:grid;gap:10px;align-content:start}
+.perk p{color:var(--dim)}
+.pi{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--purple-soft);color:var(--purple);font:700 1.45rem/1 var(--f-body)}
+.apply-sec{background:linear-gradient(180deg,var(--bg) 0,var(--bg2) 100%)}
+.apply-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,64px);align-items:start}
+.apply-side{position:sticky;top:96px}
+.job-form{box-shadow:0 40px 80px -50px rgba(60,10,90,.45)}
+.fs{border:0;margin:0;padding:0 0 22px;border-bottom:1px solid var(--line)}
+.fs+.fs{padding-top:22px}
+.fs>legend{display:flex;align-items:center;gap:10px;font:700 1.05rem/1.2 var(--f-display);letter-spacing:-.02em;margin-bottom:16px;padding:0}
+.fs>legend span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font:600 .8rem/1 var(--f-body)}
+.field legend{font-weight:600;font-size:.92rem;padding:0;margin-bottom:2px}
+.opt{font-weight:400;color:var(--faint);font-size:.82rem}
+.consent{display:flex;gap:12px;align-items:flex-start;font-size:.92rem;color:var(--dim);cursor:pointer}
+.consent input{width:18px;height:18px;margin-top:2px;accent-color:var(--purple);flex:none}
+@media (max-width:900px){
+  .job-hero-grid,.bring,.apply-grid{grid-template-columns:minmax(0,1fr)}
+  .role-card{transform:none}
+  .own-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .own,.own:nth-child(4),.own:nth-child(5){grid-column:span 1}
+  .own:last-child{grid-column:1/-1}
+  .perks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .apply-side{position:static}
+}
+@media (max-width:560px){
+  .own-grid,.perks{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.role-card{transform:none}.rc-live i{animation:none}}
+
+/* Careers listing: open role card */
+.open-role{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:center;border:1px solid var(--line);border-radius:var(--r);padding:clamp(18px,2.2vw,26px);text-decoration:none;background:var(--bg);transition:transform .25s var(--ease),box-shadow .25s,border-color .25s}
+.open-role:hover{transform:translateY(-3px);border-color:#cfb3ec;box-shadow:0 24px 48px -28px rgba(80,20,120,.35)}
+.open-role h3{font:700 1.3rem/1.15 var(--f-display);letter-spacing:-.03em}
+.open-role .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.open-role .go{font-weight:600;color:var(--purple);white-space:nowrap}
+.open-role .go::after{content:" \2192"}
+.hiring-dot{display:inline-flex;align-items:center;gap:8px;font:600 .78rem/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:#147a4a}
+.hiring-dot i{width:8px;height:8px;border-radius:50%;background:#3ddc84;animation:rc-pulse 2s infinite}
+@media (max-width:560px){.open-role{grid-template-columns:minmax(0,1fr)}}

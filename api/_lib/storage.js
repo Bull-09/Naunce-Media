@@ -68,4 +68,33 @@ async function checkStorage() {
   return "supabase";
 }
 
-module.exports = { insertSubmission, listSubmissions, checkStorage };
+/* Merge a few admin-only fields (pipeline status, notes) into a submission's answers. */
+async function updateSubmissionMeta(id, patch) {
+  if (hasNeon()) {
+    const sql = await neonClient();
+    const rows = await sql`
+      update form_submissions
+      set answers = answers || ${JSON.stringify(patch)}::jsonb
+      where id = ${id}
+      returning id, answers
+    `;
+    if (!rows.length) throw new Error("not_found");
+    return rows[0];
+  }
+
+  const { base, key } = supabaseConfig();
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  const current = await fetch(`${base}/rest/v1/form_submissions?id=eq.${encodeURIComponent(id)}&select=answers`, { headers });
+  if (!current.ok) throw new Error(`database_read_failed:${current.status}`);
+  const [row] = await current.json();
+  if (!row) throw new Error("not_found");
+  const response = await fetch(`${base}/rest/v1/form_submissions?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { ...headers, Prefer: "return=representation" },
+    body: JSON.stringify({ answers: { ...(row.answers || {}), ...patch } }),
+  });
+  if (!response.ok) throw new Error(`database_write_failed:${response.status}`);
+  return (await response.json())[0];
+}
+
+module.exports = { insertSubmission, listSubmissions, checkStorage, updateSubmissionMeta };

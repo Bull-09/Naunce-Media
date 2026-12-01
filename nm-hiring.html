@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="googlebot" content="noindex,nofollow,noarchive,nosnippet">
+<title>Hiring Desk | Nuance Media</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Syne:wght@600;700&display=swap">
+<style>
+:root{--bg:#0b0a10;--p1:#13111b;--p2:#1a1724;--line:#2a2635;--ink:#f3effb;--dim:#a8a1bb;--faint:#757089;--purple:#b826f6;--purple-hi:#dc94ff;--ok:#3ddc84;--warn:#ffcf5c;--no:#ff7b8b;--r:18px;
+  --f-display:'Syne','Arial Black',sans-serif;--f-serif:'Instrument Serif',serif;--f-body:'Instrument Sans',system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(60rem 30rem at 85% -10%,rgba(184,38,246,.18),transparent 70%),var(--bg);color:var(--ink);font:400 15px/1.5 var(--f-body);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+[hidden]{display:none!important}
+.shell{width:min(1280px,calc(100% - 32px));margin:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 1.05rem/1 var(--f-display);letter-spacing:-.03em}
+.brand img{width:30px}
+.top nav{display:flex;gap:8px;align-items:center}
+.pill-link{padding:9px 14px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--dim);font-weight:500;background:transparent}
+.pill-link:hover{color:var(--ink);border-color:#3b3550}
+.eyebrow{font:600 .72rem/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--purple-hi)}
+.serif{font-family:var(--f-serif);font-style:italic;font-weight:400;color:var(--purple-hi)}
+/* login */
+.login{min-height:calc(100vh - 90px);display:grid;place-items:center;padding:20px 0 80px}
+.login form{width:min(440px,100%);padding:clamp(26px,5vw,42px);border-radius:26px;border:1px solid var(--line);background:linear-gradient(150deg,var(--p2),var(--p1));box-shadow:0 40px 100px -30px #000}
+.login h1{font:700 clamp(2rem,6vw,2.8rem)/1 var(--f-display);letter-spacing:-.05em;margin:12px 0 10px}
+.login p{color:var(--dim);margin:0 0 24px}
+.in{width:100%;border:1px solid var(--line);background:#0e0d14;border-radius:12px;padding:12px 14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.in:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(184,38,246,.18)}
+label.l{display:block;font-weight:600;font-size:.88rem;margin-bottom:8px}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:600;background:var(--purple);color:#fff;transition:filter .2s,transform .2s}
+.btn:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn.full{width:100%;margin-top:16px;padding:14px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.err{min-height:20px;color:var(--no);font-size:.88rem;margin-top:10px}
+/* dashboard */
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin:10px 0 24px}
+.head h1{font:700 clamp(2rem,5vw,3.6rem)/1 var(--f-display);letter-spacing:-.05em;margin:10px 0 0}
+.head .actions{display:flex;gap:8px;flex-wrap:wrap}
+.metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.metric{padding:16px 18px;border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(150deg,var(--p2),var(--p1))}
+.metric span{display:block;color:var(--dim);font-size:.8rem}
+.metric b{display:block;font:700 1.9rem/1.1 var(--f-display);letter-spacing:-.04em;margin-top:6px}
+.metric.hot{background:linear-gradient(150deg,rgba(184,38,246,.35),var(--p1))}
+.stages{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.stages button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;color:var(--dim);font-weight:500}
+.stages button[aria-pressed="true"]{background:var(--ink);color:#0b0a10;border-color:var(--ink)}
+.stages button em{font-style:normal;opacity:.6;margin-left:6px}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) 190px 190px 170px;gap:10px;margin-bottom:14px}
+.list{display:grid;gap:8px}
+.card{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) 120px 110px;gap:14px;align-items:center;width:100%;text-align:left;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--p1);transition:border-color .2s,background .2s,transform .2s}
+.card:hover{border-color:#4a3a66;background:var(--p2);transform:translateY(-1px)}
+.card .nm{font:700 1.05rem/1.2 var(--f-display);letter-spacing:-.02em}
+.card .sub{color:var(--dim);font-size:.85rem;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .k{color:var(--faint);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}
+.card .v{font-weight:500}
+.stars{color:var(--warn);letter-spacing:2px;font-size:.9rem}
+.status{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:.78rem;font-weight:600;background:#25212f;color:var(--ink);white-space:nowrap}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.s-New i{background:var(--purple-hi)} .s-Shortlisted i{background:#7cc4ff} .s-Contacted i{background:#9be3a6} .s-Interview i{background:var(--warn)} .s-Offer i,.s-Hired i{background:var(--ok)} .s-Rejected i{background:var(--no)} .s-On.hold i{background:var(--faint)}
+.empty{padding:50px 20px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:var(--r)}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(5,4,8,.6);backdrop-filter:blur(4px);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100%);background:var(--p1);border-left:1px solid var(--line);z-index:50;display:flex;flex-direction:column;box-shadow:-40px 0 80px rgba(0,0,0,.5)}
+.d-head{padding:22px 24px 16px;border-bottom:1px solid var(--line);display:grid;gap:12px}
+.d-head .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.d-head h2{font:700 1.7rem/1.1 var(--f-display);letter-spacing:-.04em;margin:6px 0 0}
+.x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:1.3rem;line-height:1}
+.contact{display:flex;gap:8px;flex-wrap:wrap}
+.contact a{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:10px;background:var(--p2);border:1px solid var(--line);text-decoration:none;font-weight:600;font-size:.88rem}
+.contact a:hover{border-color:var(--purple)}
+.contact a.wa{background:#1d3a2a;border-color:#2c5a3f}
+.d-body{flex:1;overflow:auto;padding:8px 24px 24px}
+.sec{padding:18px 0;border-bottom:1px solid var(--line)}
+.sec h3{font:600 .72rem/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--purple-hi);margin:0 0 12px}
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 14px;margin:0}
+.kv dt{color:var(--dim);font-size:.88rem}
+.kv dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.kv dd a{color:var(--purple-hi)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span{padding:4px 9px;border-radius:999px;background:var(--p2);border:1px solid var(--line);font-size:.8rem}
+.long{background:var(--p2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin{display:grid;gap:12px}
+.rate{display:flex;gap:4px}
+.rate button{border:0;background:transparent;font-size:1.4rem;color:#3b3550;padding:0 2px}
+.rate button.on{color:var(--warn)}
+textarea.in{min-height:110px;resize:vertical}
+.save-row{display:flex;align-items:center;gap:12px}
+.saved{color:var(--dim);font-size:.85rem}
+@media (max-width:1000px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.tools{grid-template-columns:1fr 1fr}.card{grid-template-columns:minmax(0,1fr) auto}.card .hide-sm{display:none}}
+@media (max-width:560px){.tools{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}}
+</style>
+</head>
+<body>
+<header class="shell top">
+  <a class="brand" href="/" aria-label="Nuance Media home"><img src="assets/logo.png" alt=""><span>Nuance Media</span></a>
+  <nav id="topnav" hidden><a class="pill-link" href="nm-admin.html">All forms</a><a class="pill-link" href="careers-meta-ads-manager.html" target="_blank" rel="noopener">Job page &#8599;</a><button class="pill-link" id="logout" type="button">Log out</button></nav>
+</header>
+
+<main class="shell">
+  <section class="login" id="loginView">
+    <form id="loginForm">
+      <span class="eyebrow">Private &middot; Hiring desk</span>
+      <h1>Find your <span class="serif">next hire.</span></h1>
+      <p>Every application from the careers pages, in one place. Shortlist, rate, note and reach out.</p>
+      <label class="l" for="password">Admin password</label>
+      <input class="in" id="password" type="password" autocomplete="current-password" required placeholder="Enter password">
+      <button class="btn full" type="submit">Open hiring desk</button>
+      <div class="err" id="loginError" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="dash" hidden>
+    <div class="head">
+      <div><span class="eyebrow">Hiring desk</span><h1>Applicants <span class="serif" id="roleTitle">for every role.</span></h1></div>
+      <div class="actions"><select class="in" id="role" aria-label="Role" style="width:auto"></select><button class="btn ghost" id="refresh" type="button">Refresh</button><button class="btn" id="export" type="button">Export CSV</button></div>
+    </div>
+    <div class="metrics">
+      <div class="metric hot"><span>Applicants</span><b id="mAll">0</b></div>
+      <div class="metric"><span>New, unreviewed</span><b id="mNew">0</b></div>
+      <div class="metric"><span>Shortlisted</span><b id="mShort">0</b></div>
+      <div class="metric"><span>In interviews</span><b id="mInt">0</b></div>
+      <div class="metric"><span>Offers &amp; hires</span><b id="mHire">0</b></div>
+      <div class="metric"><span>Last 7 days</span><b id="mWeek">0</b></div>
+    </div>
+    <div class="stages" id="stages" role="group" aria-label="Filter by stage"></div>
+    <div class="tools">
+      <input class="in" id="q" type="search" placeholder="Search name, city, skills, results…" aria-label="Search applicants">
+      <select class="in" id="fExp" aria-label="Experience"><option value="">Any experience</option></select>
+      <select class="in" id="fSpend" aria-label="Spend managed"><option value="">Any spend managed</option></select>
+      <select class="in" id="sort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="rating">Highest rated</option></select>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog" aria-labelledby="dName">
+  <div class="d-head">
+    <div class="row"><div><span class="eyebrow" id="dRole"></span><h2 id="dName"></h2><div class="saved" id="dMeta"></div></div><button class="x" id="dClose" type="button" aria-label="Close">&times;</button></div>
+    <div class="contact" id="dContact"></div>
+  </div>
+  <div class="d-body" id="dBody"></div>
+</aside>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var STAGES = ['New','Shortlisted','Contacted','Interview','Offer','Hired','On hold','Rejected'];
+  var EXP = ['Less than 1 year','1 to 2 years','2 to 4 years','4 to 6 years','6+ years'];
+  var SPEND = ['Under ₹1 lakh','₹1 to 5 lakh','₹5 to 20 lakh','₹20 lakh to 1 crore','Over ₹1 crore'];
+  var all = [], stage = 'All', current = null;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function safeUrl(u) { try { var x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; } }
+  function fmt(d) { return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(d)); }
+  function ago(d) { var s = (Date.now() - new Date(d)) / 1000; if (s < 3600) return Math.max(1, Math.round(s / 60)) + 'm ago'; if (s < 86400) return Math.round(s / 3600) + 'h ago'; return Math.round(s / 86400) + 'd ago'; }
+  function arr(v) { return Array.isArray(v) ? v : (v ? [v] : []); }
+  function st(a) { return (a.answers && a.answers.status) || 'New'; }
+  function stars(n) { n = n || 0; return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
+  function digits(p) { var d = String(p || '').replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return d; }
+  function pill(s) { var p = el('span', 'status s-' + s.replace(' ', '.'), null); p.append(el('i'), document.createTextNode(s)); return p; }
+
+  async function api(url, opts) {
+    var r = await fetch(url, Object.assign({ credentials: 'same-origin' }, opts || {}));
+    var body = (r.headers.get('content-type') || '').includes('application/json') ? await r.json() : {};
+    if (r.status === 401) { showLogin(); throw new Error('Please sign in again.'); }
+    if (!r.ok) throw new Error(body.error || 'Something went wrong.');
+    return body;
+  }
+  async function load() {
+    var body = await api('/api/admin-submissions');
+    all = (body.submissions || []).filter(function (s) { return s.form_type === 'job_application' || s.form_type === 'website_careers'; });
+    showDash(); buildRoles(); render();
+  }
+  function showLogin() { $('#loginView').hidden = false; $('#dash').hidden = true; $('#topnav').hidden = true; }
+  function showDash() { $('#loginView').hidden = true; $('#dash').hidden = false; $('#topnav').hidden = false; }
+
+  function roleOf(s) { return (s.answers && s.answers.role) || (s.form_type === 'website_careers' ? 'General application' : 'Unknown role'); }
+  function buildRoles() {
+    var sel = $('#role'), keep = sel.value, roles = Array.from(new Set(all.map(roleOf))).sort();
+    sel.replaceChildren(new Option('All roles', ''));
+    roles.forEach(function (r) { sel.add(new Option(r, r)); });
+    sel.value = roles.indexOf(keep) > -1 ? keep : (roles.indexOf('Meta Ads Manager') > -1 ? 'Meta Ads Manager' : '');
+    var fe = $('#fExp'), fs = $('#fSpend');
+    if (fe.options.length === 1) { EXP.forEach(function (x) { fe.add(new Option(x, x)); }); SPEND.forEach(function (x) { fs.add(new Option(x, x)); }); }
+  }
+  function scoped() { var r = $('#role').value; return all.filter(function (s) { return !r || roleOf(s) === r; }); }
+
+  function render() {
+    var base = scoped(), r = $('#role').value;
+    $('#roleTitle').textContent = r ? 'for ' + r + '.' : 'for every role.';
+    var count = function (f) { return base.filter(f).length; };
+    $('#mAll').textContent = base.length;
+    $('#mNew').textContent = count(function (s) { return st(s) === 'New'; });
+    $('#mShort').textContent = count(function (s) { return st(s) === 'Shortlisted'; });
+    $('#mInt').textContent = count(function (s) { return st(s) === 'Interview'; });
+    $('#mHire').textContent = count(function (s) { return st(s) === 'Offer' || st(s) === 'Hired'; });
+    $('#mWeek').textContent = count(function (s) { return Date.now() - new Date(s.created_at) < 7 * 864e5; });
+
+    var bar = $('#stages'); bar.replaceChildren();
+    ['All'].concat(STAGES).forEach(function (name) {
+      var n = name === 'All' ? base.length : count(function (s) { return st(s) === name; });
+      var b = el('button', null, name); b.type = 'button'; b.setAttribute('aria-pressed', String(stage === name)); b.append(el('em', null, n));
+      b.onclick = function () { stage = name; render(); }; bar.append(b);
+    });
+
+    var q = $('#q').value.trim().toLowerCase(), fe = $('#fExp').value, fs = $('#fSpend').value, sort = $('#sort').value;
+    var rows = base.filter(function (s) {
+      var a = s.answers || {};
+      return (stage === 'All' || st(s) === stage) && (!fe || a.experience === fe) && (!fs || a.spend === fs) && (!q || JSON.stringify(s).toLowerCase().indexOf(q) > -1);
+    });
+    rows.sort(function (a, b) {
+      if (sort === 'old') return new Date(a.created_at) - new Date(b.created_at);
+      if (sort === 'rating') return ((b.answers || {}).rating || 0) - ((a.answers || {}).rating || 0) || new Date(b.created_at) - new Date(a.created_at);
+      return new Date(b.created_at) - new Date(a.created_at);
+    });
+
+    var list = $('#list'); list.replaceChildren();
+    if (!rows.length) { list.append(el('div', 'empty', all.length ? 'No applicants match these filters.' : 'No applications yet. Share the job link and they will land here.')); return; }
+    rows.forEach(function (s) {
+      var a = s.answers || {}, c = el('button', 'card'); c.type = 'button';
+      var who = el('div'); who.append(el('div', 'nm', s.contact_name || a.name || 'Unnamed'), el('div', 'sub', [a.city, roleOf(s)].filter(Boolean).join(' · ')));
+      var exp = el('div', 'hide-sm'); exp.append(el('div', 'k', 'Experience'), el('div', 'v', a.experience || '—'));
+      var sp = el('div', 'hide-sm'); sp.append(el('div', 'k', 'Max spend'), el('div', 'v', a.spend || '—'));
+      var rt = el('div', 'hide-sm'); rt.append(el('div', 'stars', stars(a.rating)), el('div', 'sub', ago(s.created_at)));
+      var stc = el('div'); stc.append(pill(st(s)));
+      c.append(who, exp, sp, rt, stc);
+      c.onclick = function () { open(s); };
+      list.append(c);
+    });
+  }
+
+  function kv(pairs) {
+    var dl = el('dl', 'kv');
+    pairs.forEach(function (p) {
+      if (p[1] == null || p[1] === '' || (Array.isArray(p[1]) && !p[1].length)) return;
+      var dd = el('dd');
+      if (p[2] === 'link') { var u = safeUrl(p[1]); if (u) { var a = el('a', null, p[1]); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; dd.append(a); } else dd.textContent = p[1]; }
+      else if (Array.isArray(p[1])) { var t = el('div', 'tags'); p[1].forEach(function (x) { t.append(el('span', null, x)); }); dd.append(t); }
+      else dd.textContent = p[1];
+      dl.append(el('dt', null, p[0]), dd);
+    });
+    return dl;
+  }
+  function section(title, child) { var s = el('section', 'sec'); s.append(el('h3', null, title), child); return s; }
+  function longText(t) { return el('div', 'long', t); }
+
+  function open(s) {
+    current = s; var a = s.answers || {};
+    $('#dRole').textContent = roleOf(s);
+    $('#dName').textContent = s.contact_name || a.name || 'Unnamed';
+    $('#dMeta').textContent = 'Applied ' + fmt(s.created_at) + (a.reviewedAt ? ' · Updated ' + fmt(a.reviewedAt) : '');
+    var c = $('#dContact'); c.replaceChildren();
+    var link = function (txt, href, cls) { var x = el('a', cls || null, txt); x.href = href; if (/^https?:/.test(href)) { x.target = '_blank'; x.rel = 'noopener noreferrer'; } c.append(x); };
+    var d = digits(s.contact_phone || a.phone);
+    var first = (s.contact_name || a.name || '').split(' ')[0];
+    if (d) link('WhatsApp', 'https://wa.me/' + d + '?text=' + encodeURIComponent('Hi ' + first + ', this is Nuance Media about your application for ' + roleOf(s) + '.'), 'wa');
+    if (d) link('Call', 'tel:+' + d);
+    if (s.contact_email) link('Email', 'mailto:' + s.contact_email + '?subject=' + encodeURIComponent('Your application: ' + roleOf(s) + ' at Nuance Media'));
+    var li = safeUrl(a.linkedin); if (li) link('LinkedIn', li);
+    var pf = safeUrl(a.portfolio); if (pf) link('Portfolio', pf);
+
+    var body = $('#dBody'); body.replaceChildren();
+    body.append(section('Contact', kv([['Email', s.contact_email], ['Phone / WhatsApp', s.contact_phone || a.phone], ['City', a.city], ['LinkedIn', a.linkedin, 'link']])));
+    body.append(section('Experience', kv([['Years on Meta ads', a.experience], ['Max monthly spend', a.spend], ['Verticals', arr(a.verticals)], ['Tools', arr(a.tools)]])));
+    var proof = el('div');
+    proof.append(kv([['Portfolio', a.portfolio, 'link'], ['Resume', a.resume, 'link']]));
+    if (a.bestResult) { proof.append(el('p', 'saved', 'Best campaign result')); proof.append(longText(a.bestResult)); }
+    if (a.problemSolved) { proof.append(el('p', 'saved', 'Problem solved')); proof.append(longText(a.problemSolved)); }
+    if (a.message && s.form_type !== 'job_application') { proof.append(el('p', 'saved', 'Message')); proof.append(longText(a.message)); }
+    body.append(section('Proof', proof));
+    body.append(section('Logistics', kv([['Notice period', a.notice], ['Expected pay', a.expectedPay], ['Anything else', s.form_type === 'job_application' ? a.message : null], ['Consent to store', a.consent]])));
+
+    var adm = el('div', 'admin');
+    var stSel = el('select', 'in'); STAGES.forEach(function (x) { stSel.add(new Option(x, x)); }); stSel.value = st(s);
+    var rate = el('div', 'rate'), val = a.rating || 0;
+    var paint = function () { Array.from(rate.children).forEach(function (b, i) { b.classList.toggle('on', i < val); }); };
+    for (var i = 1; i <= 5; i++) (function (n) { var b = el('button', null, '★'); b.type = 'button'; b.setAttribute('aria-label', n + ' star' + (n > 1 ? 's' : '')); b.onclick = function () { val = val === n ? 0 : n; paint(); }; rate.append(b); })(i);
+    paint();
+    var notes = el('textarea', 'in'); notes.placeholder = 'Notes from calls, red flags, salary talk…'; notes.value = a.adminNotes || '';
+    var saveRow = el('div', 'save-row'), save = el('button', 'btn', 'Save'), saved = el('span', 'saved', '');
+    save.type = 'button'; saveRow.append(save, saved);
+    var lbl = function (t, node) { var w = el('div'); w.append(el('label', 'l', t), node); return w; };
+    adm.append(lbl('Stage', stSel), lbl('Rating', rate), lbl('Private notes', notes), saveRow);
+    save.onclick = async function () {
+      save.disabled = true; save.textContent = 'Saving…'; saved.textContent = '';
+      try {
+        var res = await api('/api/admin-update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: s.id, status: stSel.value, rating: val, notes: notes.value }) });
+        s.answers = res.answers; saved.textContent = 'Saved ' + fmt(new Date()); render();
+      } catch (e) { saved.textContent = e.message; }
+      finally { save.disabled = false; save.textContent = 'Save'; }
+    };
+    body.append(section('Your review', adm));
+
+    $('#scrim').hidden = false; $('#drawer').hidden = false; $('#dClose').focus();
+  }
+  function closeDrawer() { $('#scrim').hidden = true; $('#drawer').hidden = true; current = null; }
+
+  function exportCsv() {
+    var cols = ['Applied', 'Name', 'Email', 'Phone', 'City', 'Role', 'Stage', 'Rating', 'Experience', 'Max spend', 'Verticals', 'Tools', 'Portfolio', 'Resume', 'LinkedIn', 'Best result', 'Problem solved', 'Notice', 'Expected pay', 'Notes'];
+    var q = function (v) { v = Array.isArray(v) ? v.join('; ') : (v == null ? '' : String(v)); return '"' + v.replace(/"/g, '""') + '"'; };
+    var rows = scoped().map(function (s) { var a = s.answers || {}; return [fmt(s.created_at), s.contact_name, s.contact_email, s.contact_phone, a.city, roleOf(s), st(s), a.rating || '', a.experience, a.spend, a.verticals, a.tools, a.portfolio, a.resume, a.linkedin, a.bestResult, a.problemSolved, a.notice, a.expectedPay, a.adminNotes].map(q).join(','); });
+    var blob = new Blob(['﻿' + cols.map(q).join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    var link = el('a'); link.href = URL.createObjectURL(blob); link.download = 'nuance-applicants-' + new Date().toISOString().slice(0, 10) + '.csv'; link.click();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+  }
+
+  $('#loginForm').addEventListener('submit', async function (e) {
+    e.preventDefault(); var b = e.submitter, err = $('#loginError'); b.disabled = true; b.textContent = 'Checking…'; err.textContent = '';
+    try {
+      var r = await fetch('/api/admin-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#password').value }) });
+      var body = (r.headers.get('content-type') || '').includes('application/json') ? await r.json() : {};
+      if (!r.ok) throw new Error(body.error || 'Could not sign in');
+      $('#password').value = ''; await load();
+    } catch (x) { err.textContent = x.message; } finally { b.disabled = false; b.textContent = 'Open hiring desk'; }
+  });
+  ['#q', '#fExp', '#fSpend', '#sort', '#role'].forEach(function (s) { $(s).addEventListener(s === '#q' ? 'input' : 'change', render); });
+  $('#refresh').onclick = function () { load().catch(function (e) { alert(e.message); }); };
+  $('#export').onclick = exportCsv;
+  $('#dClose').onclick = closeDrawer; $('#scrim').onclick = closeDrawer;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#drawer').hidden) closeDrawer(); });
+  $('#logout').onclick = async function () { await fetch('/api/admin-logout', { method: 'POST' }); showLogin(); };
+  load().catch(function () { showLogin(); });
+})();
+</script>
+</body>
+</html>

@@ -84,8 +84,8 @@
     var show = function (ok, text) {
       f.hidden = true; res.hidden = false;
       if (ok) {
-        title.textContent = 'Got it. A human will reply soon.';
-        msg.textContent = 'We reply by email or WhatsApp within one working day. Urgent? Call +91 90547 79097.';
+        title.textContent = f.getAttribute('data-ok-title') || 'Got it. A human will reply soon.';
+        msg.textContent = f.getAttribute('data-ok-msg') || 'We reply by email or WhatsApp within one working day. Urgent? Call +91 90547 79097.';
         sum.hidden = true; acts.hidden = true;
       } else {
         title.textContent = 'Almost there.';
@@ -98,7 +98,11 @@
       e.preventDefault(); err.hidden = true;
       if (!f.checkValidity()) { f.reportValidity(); return; }
       var text = collect(), d = new FormData(f), payload = { form: f.getAttribute('data-form'), page: location.pathname };
-      d.forEach(function (v, k) { if (k === 'svc') { (payload.svc = payload.svc || []).push(v); } else payload[k] = v; });
+      d.forEach(function (v, k) {
+        /* checkbox groups (several boxes share a name) are sent as lists */
+        var group = k === 'svc' || f.querySelectorAll('input[type="checkbox"][name="' + k + '"]').length > 1;
+        if (group) { (payload[k] = payload[k] || []).push(v); } else payload[k] = v;
+      });
       send.disabled = true; send.textContent = 'Sending...';
       fetch(FORM_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(payload) })
         .then(function (r) {
