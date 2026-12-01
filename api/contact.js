@@ -10,9 +10,15 @@ const FORMS = {
   contact: { type: "website_contact", required: ["name", "business", "email"] },
   creator: { type: "website_creator", required: ["name", "email", "phone"] },
   careers: { type: "website_careers", required: ["name", "email", "role"] },
+  job: { type: "job_application", required: ["name", "email", "phone", "experience", "spend", "portfolio", "bestResult", "consent"] },
 };
 
-const LABELS = { name: "your name", business: "your brand", email: "your email", phone: "your phone", role: "the role" };
+const LABELS = {
+  name: "your name", business: "your brand", email: "your email", phone: "your phone", role: "the role",
+  experience: "your years of experience", spend: "the biggest spend you've managed", portfolio: "a portfolio link",
+  bestResult: "your best campaign result", consent: "your consent to store these details",
+};
+const URL_FIELDS = ["portfolio", "resume", "linkedin"];
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -35,6 +41,12 @@ module.exports = async function handler(req, res) {
   if (missing.length) return res.status(400).json({ error: `Please add ${missing.map((k) => LABELS[k] || k).join(", ")}.` });
   if (!EMAIL.test(answers.email)) return res.status(400).json({ error: "Please enter a valid email address." });
   if (answers.phone && !PHONE.test(answers.phone)) return res.status(400).json({ error: "Please enter a valid phone or WhatsApp number." });
+  for (const key of URL_FIELDS) {
+    if (!answers[key]) continue;
+    if (!/^https?:\/\//i.test(answers[key])) answers[key] = `https://${answers[key]}`;
+    try { new URL(answers[key]); } catch { return res.status(400).json({ error: `Please check your ${{ portfolio: "portfolio", resume: "resume", linkedin: "LinkedIn" }[key]} link.` }); }
+  }
+  if (form === "job") answers.status = "New";
 
   try {
     const saved = await insertSubmission({
