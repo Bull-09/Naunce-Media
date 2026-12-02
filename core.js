@@ -70,6 +70,17 @@
     if (q) $$('input[name="svc"]').forEach(function (c) { if (c.value === q) c.checked = true; });
   } catch (e) {}
 
+  /* analytics: GA4 events (no-op where the tag is absent, e.g. admin pages) */
+  var track = function (name, params) { try { if (typeof window.gtag === 'function') window.gtag('event', name, params || {}); } catch (e) {} };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    var h = a.getAttribute('href') || '', where = { link_url: h, page_path: location.pathname };
+    if (/wa\.me|whatsapp\.com/i.test(h)) track('whatsapp_click', where);
+    else if (/^tel:/i.test(h)) track('phone_click', where);
+    else if (/^mailto:/i.test(h)) track('email_click', where);
+    else if (/book-a-call/i.test(h)) track('book_call_click', where);
+  }, true);
+
   /* forms: lead, creator, careers all post JSON to FORM_ENDPOINT */
   $$('form[data-form]').forEach(function (f) {
     var box = f.parentNode, res = $('.result', box), title = $('.r-title', box), msg = $('.r-msg', box),
@@ -108,6 +119,7 @@
         .then(function (r) {
           if (r.status === 400) return r.json().then(function (j) { throw { field: true, message: j.error }; });
           if (!r.ok) throw new Error('server');
+          track(f.getAttribute('data-form') === 'job' ? 'job_application' : 'generate_lead', { form_name: f.getAttribute('data-form') });
           show(true); f.reset();
         })
         .catch(function (x) {
