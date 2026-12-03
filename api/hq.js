@@ -76,6 +76,75 @@ async function feed(req, res) {
   }
 }
 
+// ---------- website forms -> HQ (runs when the team opens HQ, at most once a minute) ----------
+const STATUS_STAGE = { New: "Applied", Shortlisted: "Screening", Contacted: "Screening", "On hold": "Screening", Interview: "Interview", Offer: "Offer", Hired: "Hired", Rejected: "Rejected" };
+const HIRING_TYPES = ["job_application", "website_careers", "website_creator"];
+const FORM_NAMES = { website_call: "book-a-call form", website_contact: "contact form", ecommerce_growth_audit: "growth audit", b2b_growth_review: "B2B growth review", local_business_growth: "local business review", zebralearn_blinkit: "ZebraLearn questionnaire" };
+const JUNK = /\b(test|asdf|qwerty)\b|fuck|sex|bhadwa|\bgay\b/i;
+const isJunk = (s) => /@example\.com$/i.test(s.email || "") || JUNK.test([s.name, s.email, ...Object.values(s.answers || {}).map((v) => (Array.isArray(v) ? v.join(" ") : String(v)))].join(" "));
+const istDate = (ms) => new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 10);
+const str = (v) => (Array.isArray(v) ? v.join(", ") : String(v ?? "")).trim();
+const lines = (pairs) => pairs.filter(([, v]) => str(v)).map(([k, v]) => `${k}: ${str(v)}`).join("\n");
+
+async function importForms(all) {
+  const sync = (all.settings && all.settings.sync) || {};
+  if (sync.lastSyncMs && Date.now() - sync.lastSyncMs < 60000) return false;
+  let subs;
+  try { subs = await listSubmissions(); } catch (e) { console.error("Form import: storage", e.message); return false; }
+  const skipped = new Set(Array.isArray(sync.skipped) ? sync.skipped : []);
+  const byId = {};
+  for (const c of ["candidates", "clients", "tasks"]) for (const r of all[c] || []) byId[c + "/" + r.id] = r;
+  const known = new Set(Object.values(byId).map((r) => r.sourceId).filter(Boolean));
+  const now = Date.now();
+  let changed = false;
+  for (const s of subs) {
+    const short = String(s.id).slice(0, 8);
+    const a = s.answers || {};
+    const hiring = HIRING_TYPES.includes(s.form_type);
+    const sub = { name: s.contact_name || a.name || "", email: s.contact_email || a.email || "", answers: a };
+    if (skipped.has(s.id)) continue;
+    if (known.has(s.id) || byId[(hiring ? "candidates/" : "clients/") + "web-" + short]) {
+      // keep Hiring Desk status changes in step, unless the card was moved by hand in HQ
+      const r = byId["candidates/web-" + short];
+      const st = a.status || "New";
+      if (hiring && r && r.hiringStatus !== st && STATUS_STAGE[st] && r.stage === (STATUS_STAGE[r.hiringStatus] || "Applied")) {
+        const { id, ...d } = r;
+        await rpc("save", { coll: "candidates", id, data: { ...d, hiringStatus: st, stage: STATUS_STAGE[st], updatedAt: now } });
+        changed = true;
+      }
+      continue;
+    }
+    if (isJunk(sub)) { skipped.add(s.id); changed = true; continue; }
+    const day = istDate(Date.parse(s.created_at) || now);
+    if (hiring) {
+      const pay = str(a.expectedPay).replace(/[₹,\s]/g, "");
+      const creator = s.form_type === "website_creator";
+      await rpc("save", { coll: "candidates", id: "web-" + short, data: {
+        name: sub.name, role: a.role || (creator ? "UGC creator" : ""), stage: STATUS_STAGE[a.status] || "Applied", owner: "",
+        phone: s.contact_phone || a.phone || "", email: sub.email, link: a.portfolio || a.resume || a.linkedin || "",
+        source: creator ? "Website creator form" : "Website careers form", expected: /^\d+(\.\d+)?$/.test(pay) ? +pay : 0,
+        notes: `Applied via website ${creator ? "creator" : "careers"} form on ${day}\n` + lines([["City", a.city], ["Experience", a.experience], ["Biggest spend managed", a.spend], ["Notice", a.notice], ["Expected pay", /^\d+(\.\d+)?$/.test(pay) ? "" : a.expectedPay]]) + "\nFull answers: Hiring Desk (nuancemedia.agency/nm-hiring.html)",
+        sourceId: s.id, hiringStatus: a.status || "New", createdAt: now, updatedAt: now, createdBy: "Website" } });
+    } else {
+      const brand = a.brandName || a.business || sub.name || "Website lead";
+      const form = FORM_NAMES[s.form_type] || "form";
+      const phone = s.contact_phone || a.phone || a.whatsapp || "";
+      await rpc("save", { coll: "clients", id: "web-" + short, data: {
+        name: brand, stage: "Lead", owner: "", contact: sub.name, phone, email: sub.email,
+        services: str(a.services || a.svc || a.platforms), retainer: 0, dealValue: 0, startDate: "",
+        notes: `From the website ${form} on ${day}\n` + lines([["Budget", a.monthlyAdBudget || a.budget || a.monthlyAdSpend], ["Website", a.websiteUrl || a.website], ["Business type", a.businessType], ["Goal", a.primaryGoal || a.goal], ["Message", a.message]]),
+        sourceId: s.id, createdAt: now, updatedAt: now, createdBy: "Website" } });
+      await rpc("save", { coll: "tasks", id: "follow-up-web-" + short, data: {
+        title: `Follow up with ${brand} (website ${form})`, details: [sub.name, phone, sub.email].filter(Boolean).join(" · "),
+        client: "web-" + short, assignee: "", status: "To do", priority: "High", due: istDate(now), slot: "EOD",
+        checklist: [], updates: [{ by: "Website", text: "Created from website form", at: now }], doneAt: null, createdAt: now, updatedAt: now, createdBy: "Website" } });
+    }
+    changed = true;
+  }
+  await rpc("save", { coll: "settings", id: "sync", data: { ...sync, skipped: [...skipped], lastSyncMs: now, lastSyncAt: new Date(now).toISOString(), source: "api/hq (on open)" } });
+  return changed;
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "GET" && req.query && req.query.feed) return feed(req, res);
@@ -115,7 +184,11 @@ module.exports = async function handler(req, res) {
 
     if (!sessionOk(req, auth)) return res.status(401).json({ error: "Please log in again." });
 
-    if (action === "all") return res.status(200).json(await rpc("all"));
+    if (action === "all") {
+      let all = await rpc("all");
+      try { if (await importForms(all)) all = await rpc("all"); } catch (e) { console.error("Form import failed:", e.message); }
+      return res.status(200).json(all);
+    }
 
     if (action === "save") {
       const { coll } = body;

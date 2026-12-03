@@ -579,7 +579,7 @@ async function api(action,body={}){
 }
 let lastSnap="",polling=null;
 async function refresh(){
-  const all=await api("all");const snap=JSON.stringify(all);if(snap===lastSnap)return;lastSnap=snap;
+  const all=await api("all");const snap=JSON.stringify({...all,settings:{...(all.settings||{}),sync:0}});if(snap===lastSnap)return;lastSnap=snap;
   for(const c of COLLS)S[c]=(all[c]||[]).map(x=>{const{id,...d}=x;return{...norm(c,d),id}});
   const st=all.settings||{};
   S.team=Array.isArray(st.team?.members)?st.team.members.filter(x=>typeof x==="string"):[];
