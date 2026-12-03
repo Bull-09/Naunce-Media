@@ -407,7 +407,7 @@ V.tools=()=>{
   const r=priceCalc();
   const qt=qrows.reduce((a,x)=>a+(+x[1]||0)*(+x[2]||0),0);
   return `<div class="head"><div><h1>Tools</h1><div class="sub">Nuance links, the pricing formula for product clients, and a quick quote builder.</div></div></div>
-  <section class="sec"><h2>Nuance links <small>website forms sync into Clients and Hiring every hour</small></h2>
+  <section class="sec"><h2>Nuance links <small>new website form responses land in Clients and Hiring automatically</small></h2>
   <div class="links2">${NL.map(([g,items])=>`<div class="card2"><h3>${esc(g)}</h3><ul class="cl">${items.map(([l,u,d])=>`<li><span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a><small>${esc(d)}</small></span><button type="button" class="btn ghost sm" data-copy="${esc(u)}" aria-label="Copy link to ${esc(l)}">Copy</button></li>`).join("")}</ul></div>`).join("")}</div></section>
   <section class="sec"><h2>Product selling price</h2><div class="calc"><div class="card2"><div class="f" id="pc">${PC.map(([k,l,d])=>`<label>${l}${k.match(/rto|gate|margin|gst/)?"":" (₹)"}<input type="number" inputmode="decimal" min="0" step="any" data-pc="${k}" value="${esc(pv[k]??d)}"></label>`).join("")}</div></div>
   <div class="res" id="pcRes">${pcRes(r)}</div></div></section>
