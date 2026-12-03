@@ -85,6 +85,23 @@
   ],
   "headers": [
     {
+      "source": "/hq(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
       "source": "/(zebra-learn-blinkit-questionnaire|growth-audit|nm-admin|nm-hiring|b2b-growth|local-business-growth|signature|accpeted|application-error).html",
       "headers": [
         {
@@ -114,6 +131,16 @@
           "value": "public, max-age=3600, must-revalidate"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/hq",
+      "destination": "/hq/index.html"
+    },
+    {
+      "source": "/hq/:view(today|tasks|clients|hiring|money|tools)",
+      "destination": "/hq/index.html"
     }
   ]
 }
