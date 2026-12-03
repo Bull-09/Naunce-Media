@@ -1,5 +1,6 @@
 // Nuance Media HQ API: team passcode login + records in Postgres (Lovable Cloud), reached through the nuance_hq_api() RPC.
 const crypto = require("node:crypto");
+const { listSubmissions } = require("./_lib/storage");
 
 const COLLS = ["tasks", "clients", "candidates", "payments"];
 const SETTINGS = ["team", "hiring"];
@@ -56,8 +57,28 @@ function sessionOk(req, auth) {
 const okPass = (p) => typeof p === "string" && p.length >= 6 && p.length <= 100;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Read-only feed of website form submissions (was api/hq-feed.js). It answers only on the
+// project's *.vercel.app addresses, which Vercel Authentication protects; never on nuancemedia.agency.
+async function feed(req, res) {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase().split(":")[0];
+  if (!host.endsWith(".vercel.app")) return res.status(404).json({ error: "Not found" });
+  const since = Date.parse(String((req.query && req.query.since) || ""));
+  try {
+    const rows = await listSubmissions();
+    const items = rows
+      .filter((r) => !Number.isFinite(since) || Date.parse(r.created_at) > since)
+      .map((r) => ({ id: r.id, type: r.form_type, name: r.contact_name || "", email: r.contact_email || "", phone: r.contact_phone || "", createdAt: r.created_at, answers: r.answers || {} }));
+    return res.status(200).json({ count: items.length, submissions: items });
+  } catch (error) {
+    console.error("HQ feed failed:", error.message);
+    return res.status(503).json({ error: "storage_unavailable" });
+  }
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
+  if (req.method === "GET" && req.query && req.query.feed) return feed(req, res);
   if (!secret() || !process.env.NHQ_SERVER_KEY) return res.status(500).json({ error: "Server is not configured." });
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   let body = req.body;

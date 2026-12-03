@@ -135,6 +135,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/hq-feed",
+      "destination": "/api/hq?feed=1"
+    },
+    {
       "source": "/hq",
       "destination": "/hq/index.html"
     },
