@@ -143,7 +143,7 @@
       "destination": "/hq/index.html"
     },
     {
-      "source": "/hq/:view(today|tasks|followups|clients|hiring|money|tools)",
+      "source": "/hq/:view(today|tasks|stuck|followups|clients|hiring|money|tools)",
       "destination": "/hq/index.html"
     }
   ]
