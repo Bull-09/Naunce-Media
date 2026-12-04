@@ -80,6 +80,14 @@ h2 small{font:500 13px "Instrument Sans",sans-serif;letter-spacing:0;color:var(-
 .p-Medium{background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber)}
 .p-Low{background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue)}
 .s-EOD{background:var(--ink);color:var(--bg)}
+.empty a{color:var(--or-ink);font-weight:600}
+.pill.w{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+.fu{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.fu.due{border-left-color:var(--or)}
+.fu .t{font-weight:600;line-height:1.3;cursor:pointer;overflow-wrap:anywhere}
+.fu .acts2{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fu .acts2 .btn{min-height:36px;padding:6px 12px;font-size:14px}
+.fu .acts2 select{min-height:36px;padding:4px 8px;font-size:14px}
 .late{color:var(--or-ink);font-weight:600}
 .av{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:11px;font-weight:600;flex:none}
 .av.none{background:var(--line);color:var(--mute)}
@@ -129,7 +137,7 @@ textarea{resize:vertical;min-height:84px}
 @media(max-width:900px){.cols2,.calc{grid-template-columns:minmax(0,1fr)}.stats,.mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
  nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--line);z-index:6;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
- nav.tabs a{padding:8px 8px;font-size:13px}
+ nav.tabs a{padding:8px 6px;font-size:12.5px}
  .bar .wrap{min-height:54px}.wm{font-size:24px}
  .who{font-size:0;gap:0}.who select{font-size:15px;max-width:120px}
  .f{grid-template-columns:minmax(0,1fr)}
@@ -149,7 +157,7 @@ textarea{resize:vertical;min-height:84px}
 <header class="bar"><div class="wrap">
   <div class="wm"><img src="data:image/png;base64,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" alt="" width="32" height="28">Nuance <b>HQ</b></div>
   <nav class="tabs" id="tabs">
-    <a href="#today">Today</a><a href="#tasks">Tasks</a><a href="#clients">Clients</a><a href="#hiring">Hiring</a><a href="#money">Money</a><a href="#tools">Tools</a>
+    <a href="#today">Today</a><a href="#tasks">Tasks</a><a href="#followups">Follow-ups</a><a href="#clients">Clients</a><a href="#hiring">Hiring</a><a href="#money">Money</a><a href="#tools">Tools</a>
   </nav>
   <label class="who">You<select id="me" aria-label="You are"></select></label>
   <button class="btn alt sm" id="teamBtn">Team</button>
@@ -208,13 +216,13 @@ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorag
 const startToday=()=>{const d=new Date();d.setHours(0,0,0,0);return+d};
 
 const L={
-  STAT:["To do","In progress","Review","Done"],PRI:["High","Medium","Low"],SLOT:["","First half","EOD"],
+  STAT:["To do","In progress","Review","Waiting on client","Done"],WAIT:["","Client approval","Client feedback / changes","Client content or files","Payment","Access / login","Ad review (Meta / Google)","Third party / vendor","Other"],PRI:["High","Medium","Low"],SLOT:["","First half","EOD"],
   CST:["Lead","Contacted","Proposal sent","Active","Paused","Lost"],
   HST:["Applied","Screening","Interview","Trial task","Offer","Hired","Rejected"],PAY:["Pending","Paid"]
 };
 const SPEC={
-  tasks:{one:"task",f:[["title","Task","text",1,1],["details","Details","area",0,1],["client","Client","client"],["assignee","Assigned to","person"],["status","Status",L.STAT],["priority","Priority",L.PRI],["due","Due date","date"],["slot","Deadline",L.SLOT]],
-    d:{title:"",details:"",client:"",assignee:"",status:"To do",priority:"Medium",due:"",slot:"",checklist:[],updates:[],doneAt:null}},
+  tasks:{one:"task",f:[["title","Task","text",1,1],["details","Details","area",0,1],["client","Client","client"],["assignee","Assigned to","person"],["status","Status",L.STAT],["priority","Priority",L.PRI],["due","Due date","date"],["slot","Deadline",L.SLOT],["waitingOn","Waiting on (if stuck)",L.WAIT],["followUp","Next follow-up","date"]],
+    d:{title:"",details:"",client:"",assignee:"",status:"To do",priority:"Medium",due:"",slot:"",waitingOn:"",followUp:"",waitingSince:0,checklist:[],updates:[],doneAt:null}},
   clients:{one:"client",f:[["name","Client / business name","text",1,1],["stage","Stage",L.CST],["owner","Owner","person"],["contact","Contact person","text"],["phone","Phone","tel"],["email","Email","email"],["services","Services","text"],["retainer","Monthly fee (₹)","number"],["dealValue","Deal value (₹, one-time)","number"],["startDate","Start date","date"],["notes","Notes","area",0,1]],
     d:{name:"",stage:"Lead",owner:"",contact:"",phone:"",email:"",services:"",retainer:0,dealValue:0,startDate:"",notes:""}},
   candidates:{one:"candidate",f:[["name","Candidate name","text",1,1],["role","Role","role"],["stage","Stage",L.HST],["owner","Handled by","person"],["phone","Phone","tel"],["email","Email","email"],["link","Portfolio / CV link","url"],["source","Source","text"],["expected","Expected pay (₹/month)","number"],["notes","Notes","area",0,1]],
@@ -240,7 +248,7 @@ function norm(c,x){
   if(c==="clients"&&!L.CST.includes(o.stage))o.stage="Lead";
   if(c==="candidates"&&!L.HST.includes(o.stage))o.stage="Applied";
   if(c==="payments"&&!L.PAY.includes(o.status))o.status="Pending";
-  for(const k of ["due","startDate","paidOn"])if(k in o&&!/^\d{4}-\d{2}-\d{2}$/.test(o[k]))o[k]="";
+  for(const k of ["due","startDate","paidOn","followUp"])if(k in o&&!/^\d{4}-\d{2}-\d{2}$/.test(o[k]))o[k]="";
   o.createdAt=+x.createdAt||0;o.updatedAt=+x.updatedAt||0;o.createdBy=String(x.createdBy||"");
   for(const k in x)if(!(k in o))o[k]=x[k]; // keep sync fields such as sourceId
   return o;
@@ -272,11 +280,29 @@ let tt;function toast(m,undo=true){$("toastMsg").textContent=m;$("toastUndo").hi
 $("toastUndo").onclick=async()=>{$("toast").style.display="none";const d=lastDel;lastDel=null;if(!d)return;
   if(!db){S[d.c].push(d.r);render()}else try{await db.collection(d.c).doc(d.r.id).set(bodyOf(d.r))}catch(e){fail(e)}};
 
+const WS="Waiting on client";
+function enterWaiting(n,old){
+  if(n.status!==WS){return}
+  if(old&&old.status===WS)return;
+  n.waitingSince=Date.now();if(!n.waitingOn)n.waitingOn="Client approval";if(!n.followUp||n.followUp<ymd(new Date()))n.followUp=addD(2);
+}
+const daysSince=ms=>ms?Math.max(0,Math.floor((startToday()-new Date(ms).setHours(0,0,0,0))/864e5)):0;
+const fuCount=t=>t.updates.filter(u=>/^Followed up/.test(u.text)).length;
+function waText(t){
+  const c=S.clients.find(x=>x.id===t.client),who=(c?.contact||"").split(/\s+/)[0];
+  const what=t.waitingOn&&t.waitingOn!=="Other"?t.waitingOn.toLowerCase():"your go-ahead";
+  return `Hi${who?" "+who:""}, just a gentle follow-up on "${t.title}". It's ready from our side and we're waiting on ${what}. Could you take a look when you get a moment? Thanks! - Nuance Media`;
+}
+function waLink(t){
+  const c=S.clients.find(x=>x.id===t.client);let ph=String(c?.phone||"").replace(/\D/g,"");
+  if(ph.length===10)ph="91"+ph;
+  return ph.length>=11?`https://wa.me/${ph}?text=${encodeURIComponent(waText(t))}`:"";
+}
 function logT(t,text){t.updates=[...(t.updates||[]),{by:me(),text,at:Date.now()}]}
 async function setStage(c,r,field,val){
   if(!r||r[field]===val||!canWrite)return;
   const n={...r,[field]:val};
-  if(c==="tasks"){n.doneAt=val==="Done"?Date.now():null;logT(n,`Moved to ${val}`)}
+  if(c==="tasks"){n.doneAt=val==="Done"?Date.now():null;logT(n,`Moved to ${val}`);enterWaiting(n,r)}
   if(c==="payments"&&val==="Paid"&&!n.paidOn)n.paidOn=ymd(new Date());
   Object.assign(r,{[field]:val});render();await put(c,n);
 }
@@ -292,7 +318,7 @@ function taskItem(t){
   ${t.slot?`<span class="pill s-${t.slot==="EOD"?"EOD":"First"}">${esc(t.slot)}</span>`:""}
   <span class="pill p-${esc(t.priority)}">${esc(t.priority)}</span>
   ${t.due?`<span class="${late?"late":""}">${late?"Late, ":""}${t.due===today?"Today":esc(fd(t.due))}</span>`:""}${cl}
-  ${t.status!=="To do"&&t.status!=="Done"?`<span>${esc(t.status)}</span>`:""}</div></div>
+  ${t.status===WS?`<span class="pill w">Waiting: ${esc(t.waitingOn||"client")}</span>${t.followUp?`<span class="${t.followUp<=today?"late":""}">Follow up ${t.followUp<today?"overdue":t.followUp===today?"today":esc(fd(t.followUp))}</span>`:""}`:t.status!=="To do"&&t.status!=="Done"?`<span>${esc(t.status)}</span>`:""}</div></div>
   ${canWrite&&nx&&nx!=="Done"?`<button type="button" class="nx" data-next="tasks:${esc(t.id)}" title="Move to ${nx}" aria-label="Move to ${nx}">&rarr;</button>`:"<span></span>"}</div>`;
 }
 function genItem(c,r){
@@ -322,7 +348,8 @@ function stat(n,l,cls=""){return `<div class="st ${cls}"><b>${n}</b><span>${esc(
 const V={};
 V.today=()=>{
   const today=ymd(new Date()),wk=addD(7),mine=t=>ui.scope==="all"||!me()||t.assignee===me();
-  const open=S.tasks.filter(t=>t.status!=="Done"&&mine(t));
+  const open=S.tasks.filter(t=>t.status!=="Done"&&t.status!==WS&&mine(t));
+  const waitAll=S.tasks.filter(t=>t.status===WS&&mine(t)),fuDue=waitAll.filter(t=>!t.followUp||t.followUp<=today).sort((a,b)=>(a.followUp||"").localeCompare(b.followUp||""));
   const sortP=(a,b)=>L.PRI.indexOf(a.priority)-L.PRI.indexOf(b.priority);
   const fh=open.filter(t=>t.due===today&&t.slot==="First half").sort(sortP);
   const eod=open.filter(t=>t.due===today&&t.slot!=="First half").sort(sortP);
@@ -339,8 +366,36 @@ V.today=()=>{
   <div class="stats">${stat(fh.length,"First half left",fh.length?"hot":"")}${stat(fh.length+eod.length,"Due today")}${stat(late.length,"Overdue",late.length?"hot":"")}${stat(doneT.length,"Done today","ok")}</div>
   ${quickAdd(today)}
   <div class="cols2"><div>${sec("First half",fh,"hot","Nothing due before lunch.")}${sec("By end of day",eod,"","Nothing else due today.")}${late.length?sec("Overdue",late,"hot",""):""}</div>
-  <div>${sec("Next 7 days",next,"","Nothing scheduled this week.")}${nod.length?sec("No date",nod,"",""):""}
-  <section class="sec"><h2>Agency pulse</h2><div class="stats mini">${stat(S.clients.filter(c=>c.stage==="Active").length,"Active clients")}${stat(S.clients.filter(c=>["Lead","Contacted","Proposal sent"].includes(c.stage)).length,"In pipeline")}${stat(inr(pend.reduce((a,p)=>a+p.amount,0)),"To collect",pend.some(p=>p.due&&p.due<today)?"hot":"")}${stat(S.candidates.filter(c=>!["Hired","Rejected"].includes(c.stage)).length,"Candidates")}</div></section></div></div>`;
+  <div><section class="sec ${fuDue.length?"hot":""}"><h2>Follow-ups due<small>${fuDue.length} of ${waitAll.length} waiting</small></h2>${fuDue.map(fuItem).join("")||`<div class="empty">${waitAll.length?`Nothing to chase today. <a href="#followups">See all ${waitAll.length} waiting</a>.`:"Nothing is stuck with clients."}</div>`}</section>
+  ${sec("Next 7 days",next,"","Nothing scheduled this week.")}${nod.length?sec("No date",nod,"",""):""}
+  <section class="sec"><h2>Agency pulse</h2><div class="stats mini">${stat(S.clients.filter(c=>c.stage==="Active").length,"Active clients")}${stat(S.clients.filter(c=>["Lead","Contacted","Proposal sent"].includes(c.stage)).length,"In pipeline")}${stat(inr(pend.reduce((a,p)=>a+p.amount,0)),"To collect",pend.some(p=>p.due&&p.due<today)?"hot":"")}${stat(S.tasks.filter(t=>t.status===WS).length,"Waiting on clients")}</div></section></div></div>`;
+};
+function fuItem(t){
+  const today=ymd(new Date()),due=!t.followUp||t.followUp<=today,d=daysSince(t.waitingSince||t.updatedAt),n=fuCount(t),wl=waLink(t);
+  return `<div class="fu${due?" due":""}"><div class="t" role="button" tabindex="0" data-open="tasks:${esc(t.id)}">${esc(t.title)}</div>
+  <div class="meta">${av(t.assignee)}${t.client?`<span>${esc(cName(t.client))}</span>`:""}<span class="pill w">${esc(t.waitingOn||"Client approval")}</span>
+  <span>Waiting ${d===0?"since today":d===1?"1 day":d+" days"}</span>${n?`<span>Followed up ${n}x</span>`:""}
+  <span class="${due?"late":""}">${t.followUp?(t.followUp<today?"Follow-up overdue ("+esc(fd(t.followUp))+")":t.followUp===today?"Follow up today":"Next follow-up "+esc(fd(t.followUp))):"No follow-up date"}</span></div>
+  ${canWrite?`<div class="acts2"><button type="button" class="btn sm" data-fu="${esc(t.id)}">Followed up</button>
+  <select data-fun="${esc(t.id)}" aria-label="Next follow-up in"><option value="1">next in 1 day</option><option value="2" selected>next in 2 days</option><option value="3">next in 3 days</option><option value="7">next in a week</option></select>
+  ${wl?`<a class="btn alt sm" href="${esc(wl)}" target="_blank" rel="noopener">WhatsApp reminder</a>`:""}<button type="button" class="btn alt sm" data-fucopy="${esc(t.id)}">Copy reminder</button>
+  <button type="button" class="btn ghost sm" data-fuok="${esc(t.id)}">Approved, mark done</button><button type="button" class="btn ghost sm" data-fuback="${esc(t.id)}">Back to us</button></div>`:""}</div>`;
+}
+V.followups=()=>{
+  const today=ymd(new Date()),mine=t=>ui.scope==="all"||!me()||t.assignee===me();
+  const w=S.tasks.filter(t=>t.status===WS&&mine(t)).sort((a,b)=>(a.followUp||"").localeCompare(b.followUp||""));
+  const now=w.filter(t=>!t.followUp||t.followUp<=today),later=w.filter(t=>t.followUp&&t.followUp>today);
+  const by={};w.forEach(t=>{const k=t.waitingOn||"Client approval";by[k]=(by[k]||0)+1});
+  const old=w.filter(t=>daysSince(t.waitingSince||t.updatedAt)>=7).length;
+  return `<div class="head"><div><h1>Follow-ups <em>&amp; reminders.</em></h1><div class="sub">Work that's done from our side but stuck with a client or someone else. Chase it here until it's approved.</div></div>
+  <div class="chips" role="group" aria-label="Whose items"><button class="chip" data-scope="me" aria-pressed="${ui.scope==="me"}">${me()?"Mine":"Mine (pick your name)"}</button><button class="chip" data-scope="all" aria-pressed="${ui.scope==="all"}">Everyone</button></div></div>
+  <div class="stats">${stat(now.length,"Follow up now",now.length?"hot":"")}${stat(w.length,"Waiting in total")}${stat(old,"Stuck a week or more",old?"hot":"")}${stat(Object.entries(by).sort((a,b)=>b[1]-a[1])[0]?.[0]||"-","Most common hold-up")}</div>
+  ${canWrite?`<form class="quick" id="fuAdd"><input class="qt" id="fuTitle" maxlength="160" placeholder="What's stuck? e.g. Reel edits sent, awaiting approval" aria-label="What is stuck">
+  <select id="fuClient" aria-label="Client">${clientOpts(ui.client)}</select><select id="fuOn" aria-label="Waiting on">${L.WAIT.filter(Boolean).map(o=>`<option>${esc(o)}</option>`).join("")}</select>
+  <select id="fuWho" aria-label="Who chases it">${personOpts(me(),"Anyone")}</select><input type="date" id="fuDate" value="${esc(addD(2))}" aria-label="First follow-up"><button class="btn">Add</button></form>`:""}
+  <div class="cols2"><section class="sec ${now.length?"hot":""}"><h2>Follow up now<small>${now.length}</small></h2>${now.map(fuItem).join("")||`<div class="empty">Nothing to chase right now.</div>`}</section>
+  <section class="sec"><h2>Coming up<small>${later.length}</small></h2>${later.map(fuItem).join("")||`<div class="empty">No other follow-ups scheduled.</div>`}</section></div>
+  <p class="note">Tip: any task can go here. Open it and set Status to "Waiting on client", or drag it into that column on the Tasks board.</p>`;
 };
 V.tasks=()=>{
   const q=ui.q.toLowerCase();
@@ -439,7 +494,7 @@ window.addEventListener("hashchange",go);
 function field([k,l,type,req,full],val){
   const cls=full||type==="area"?' class="full"':"";
   let inp;
-  if(Array.isArray(type))inp=`<select id="f_${k}">${type.map(o=>`<option value="${esc(o)}"${o===val?" selected":""}>${esc(o||"Any time")}</option>`).join("")}</select>`;
+  if(Array.isArray(type))inp=`<select id="f_${k}">${type.map(o=>`<option value="${esc(o)}"${o===val?" selected":""}>${esc(o||(k==="slot"?"Any time":"Not stuck"))}</option>`).join("")}</select>`;
   else if(type==="area")inp=`<textarea id="f_${k}" maxlength="4000">${esc(val)}</textarea>`;
   else if(type==="person")inp=`<select id="f_${k}">${personOpts(val)}${val&&!known(val)?`<option selected>${esc(val)}</option>`:""}</select>`;
   else if(type==="client")inp=`<select id="f_${k}">${clientOpts(val)}</select>`;
@@ -482,6 +537,7 @@ $("form").addEventListener("submit",async ev=>{
   ev.preventDefault();if(!canWrite)return;
   const {c,r:old}=editing,n=readForm();
   const req=SPEC[c].f.find(f=>f[3]&&!String(n[f[0]]).trim()&&f[2]!=="number");if(req){$("f_"+req[0]).focus();return}
+  if(c==="tasks")enterWaiting(n,old.id?old:null);
   if(c==="tasks"&&old.id){
     if(old.status!==n.status){n.doneAt=n.status==="Done"?Date.now():null;logT(n,`Moved to ${n.status}`)}
     if(old.assignee!==n.assignee)logT(n,`Assigned to ${n.assignee||"nobody"}`);
@@ -516,6 +572,10 @@ function act(el){
 $("view").addEventListener("click",async e=>{
   const t=e.target,g=s=>t.closest(s);
   let b;
+  if(b=g("[data-fu]")){const r=S.tasks.find(x=>x.id===b.dataset.fu);if(!r)return;const days=+(document.querySelector(`[data-fun="${CSS.escape(r.id)}"]`)?.value||2);const n={...r,followUp:addD(days)};logT(n,`Followed up (${fuCount(r)+1}), next in ${days} day${days>1?"s":""}`);Object.assign(r,{followUp:n.followUp});render();toast(`Logged. Next follow-up ${fd(n.followUp)}.`,false);return put("tasks",n)}
+  if(b=g("[data-fucopy]")){const r=S.tasks.find(x=>x.id===b.dataset.fucopy);return r&&copy(waText(r),"Reminder copied")}
+  if(b=g("[data-fuok]")){const r=S.tasks.find(x=>x.id===b.dataset.fuok);return setStage("tasks",r,"status","Done")}
+  if(b=g("[data-fuback]")){const r=S.tasks.find(x=>x.id===b.dataset.fuback);return setStage("tasks",r,"status","In progress")}
   if(b=g("[data-done]")){const r=S.tasks.find(x=>x.id===b.dataset.done);return setStage("tasks",r,"status",r.status==="Done"?"To do":"Done")}
   if(b=g("[data-next]")){const[c,id]=b.dataset.next.split(":"),r=S[c].find(x=>x.id===id),f=c==="tasks"?"status":"stage",st=c==="tasks"?L.STAT:c==="clients"?L.CST:L.HST;return setStage(c,r,f,st[st.indexOf(r[f])+1])}
   if(b=g("[data-paid]")){return setStage("payments",S.payments.find(x=>x.id===b.dataset.paid),"status","Paid")}
@@ -551,6 +611,12 @@ $("view").addEventListener("submit",async e=>{
     if(n.slot&&!n.due)n.due=ymd(new Date());
     if(n.slot==="First half"||n.slot==="EOD")n.priority="High";
     $("qTitle").value="";await put("tasks",n);$("qTitle")?.focus();
+  }
+  if(e.target.id==="fuAdd"){
+    const title=$("fuTitle").value.trim();if(!title){$("fuTitle").focus();return}
+    const n={...JSON.parse(JSON.stringify(SPEC.tasks.d)),title,client:$("fuClient").value,assignee:$("fuWho").value,status:WS,priority:"High",waitingOn:$("fuOn").value,followUp:$("fuDate").value||addD(2),waitingSince:Date.now()};
+    n.updates=[{by:me(),text:`Waiting on ${n.waitingOn.toLowerCase()}`,at:Date.now()}];
+    $("fuTitle").value="";await put("tasks",n);$("fuTitle")?.focus();
   }
   if(e.target.id==="roleForm"){const v=$("roleName").value.trim();if(!v||S.roles.includes(v))return;S.roles=[...S.roles,v];render();await saveSetting("hiring",{roles:S.roles})}
 });
