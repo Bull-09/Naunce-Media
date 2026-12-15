@@ -144,6 +144,7 @@ textarea{resize:vertical;min-height:84px}
  .board{grid-auto-columns:86%}
  .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}
 }
+#pvBar[hidden]{display:none!important}
 .pbadge{font-size:12px;font-weight:600;color:var(--or-ink);background:var(--or-soft);border-radius:999px;padding:4px 10px}
 body.partner nav.tabs a:not([href="#today"]):not([href="#tasks"]){display:none}
 body.partner .who{display:none}
@@ -545,7 +546,7 @@ function openEdit(c,r,preset={}){
   $("saveBtn").hidden=!canWrite;
   renderExtra();
   $("fields").querySelectorAll("input,select,textarea").forEach(x=>x.disabled=!canWrite||(PARTNER()&&x.id!=="f_status"));
-  if(PARTNER()){$("delBtn").hidden=true;$("dTitle").textContent="Your task"}
+  if(PARTNER()){$("delBtn").hidden=true;$("dTitle").textContent="Your task";["f_waitingOn","f_followUp"].forEach(id=>{const el=$(id);if(el)el.closest("label").style.display="none"})}
   $("dlg").showModal();if(!r)$("fields").querySelector("input")?.focus();
 }
 function renderExtra(){
