@@ -37,22 +37,41 @@ function cookies(req) {
   });
   return out;
 }
-function setSession(res, ver) {
+function setSession(res, ver, uid = "team") {
   const exp = Date.now() + SESSION_DAYS * 864e5;
-  const v = `${exp}.${ver}`;
+  const v = `${exp}.${ver}.${uid}`;
   res.setHeader("Set-Cookie", `${COOKIE}=${v}.${sign(v)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`);
 }
 function clearSession(res) {
   res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
 }
-function sessionOk(req, auth) {
+// Returns {role:"team"} or {role:"freelancer", user} for a valid session, else null.
+function getSession(req, auth, users) {
   const c = cookies(req)[COOKIE];
-  if (!c || !auth) return false;
-  const [exp, ver, sig] = c.split(".");
-  if (!exp || !ver || !sig) return false;
-  if (!safeEq(sig, sign(`${exp}.${ver}`))) return false;
-  if (+exp < Date.now()) return false;
-  return String(auth.ver) === ver;
+  if (!c || !auth) return null;
+  const parts = c.split(".");
+  const sig = parts.pop();
+  const [exp, ver, uid = "team"] = parts;
+  if (!exp || !ver || !sig) return null;
+  if (!safeEq(sig, sign(parts.join(".")))) return null;
+  if (+exp < Date.now()) return null;
+  if (uid === "team") return String(auth.ver) === ver ? { role: "team" } : null;
+  const user = users.find((u) => u.id === uid && u.active !== false);
+  return user && String(user.ver) === ver ? { role: "freelancer", user } : null;
+}
+const readUsers = async () => { const r = await rpc("get", { coll: "sys", id: "users" }); return Array.isArray(r && r.list) ? r.list : []; };
+const writeUsers = (list) => rpc("save", { coll: "sys", id: "users", data: { list } });
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role || "freelancer", active: u.active !== false, createdAt: u.createdAt || 0 });
+const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+const genPassword = () => { const w = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"; let p = ""; for (const b of crypto.randomBytes(12)) p += w[b % w.length]; return p.slice(0, 4) + "-" + p.slice(4, 8) + "-" + p.slice(8, 12); };
+const TASK_STATUSES = ["To do", "In progress", "Review", "Stuck", "Done"];
+
+// What a freelancer may see: only tasks assigned to them, and just the names of those tasks' clients.
+function partnerView(all, user) {
+  const tasks = (all.tasks || []).filter((t) => sameName(t.assignee, user.name));
+  const cids = new Set(tasks.map((t) => t.client).filter(Boolean));
+  const clients = (all.clients || []).filter((c) => cids.has(c.id)).map((c) => ({ id: c.id, name: c.name, stage: c.stage }));
+  return { tasks, clients, candidates: [], payments: [], settings: { team: { members: [user.name] } }, me: { role: "freelancer", name: user.name, email: user.email } };
 }
 const okPass = (p) => typeof p === "string" && p.length >= 6 && p.length <= 100;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -157,8 +176,10 @@ module.exports = async function handler(req, res) {
 
   try {
     const auth = await readAuth();
+    const users = auth ? await readUsers() : [];
+    const sess = getSession(req, auth, users);
 
-    if (action === "status") return res.status(200).json({ setup: !!auth, authed: sessionOk(req, auth) });
+    if (action === "status") return res.status(200).json({ setup: !!auth, authed: !!sess, role: sess ? sess.role : null });
 
     if (action === "setup") {
       if (auth) return res.status(409).json({ error: "A passcode is already set. Log in with it." });
@@ -167,6 +188,16 @@ module.exports = async function handler(req, res) {
       const next = { salt, hash: hashPass(body.passcode, salt), ver: 1, setAt: Date.now() };
       await writeAuth(next);
       setSession(res, next.ver);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === "login" && body.email) {
+      const u = users.find((x) => sameName(x.email, body.email) && x.active !== false);
+      if (!u || typeof body.passcode !== "string" || !safeEq(hashPass(body.passcode, u.salt), u.hash)) {
+        await wait(800);
+        return res.status(401).json({ error: "Email or password is wrong." });
+      }
+      setSession(res, u.ver, u.id);
       return res.status(200).json({ ok: true });
     }
 
@@ -182,11 +213,68 @@ module.exports = async function handler(req, res) {
 
     if (action === "logout") { clearSession(res); return res.status(200).json({ ok: true }); }
 
-    if (!sessionOk(req, auth)) return res.status(401).json({ error: "Please log in again." });
+    if (!sess) return res.status(401).json({ error: "Please log in again." });
+
+    // ---------- freelancer (partner) access: their own tasks only ----------
+    if (sess.role === "freelancer") {
+      const user = sess.user;
+      if (action === "all") return res.status(200).json(partnerView(await rpc("all"), user));
+      if (action === "save" && body.coll === "tasks" && validId(body.id)) {
+        const cur = await rpc("get", { coll: "tasks", id: body.id });
+        if (!cur || !sameName(cur.assignee, user.name)) return res.status(403).json({ error: "This task isn't assigned to you." });
+        const d = body.data || {};
+        const next = { ...cur };
+        if (TASK_STATUSES.includes(d.status) && d.status !== cur.status) {
+          next.status = d.status;
+          next.doneAt = d.status === "Done" ? Date.now() : null;
+          if (d.status === "Stuck" && cur.status !== "Stuck") { next.waitingSince = Date.now(); next.waitingOn = cur.waitingOn || "Client approval"; }
+        }
+        if (Array.isArray(d.checklist)) next.checklist = d.checklist.slice(0, 100).map((x) => ({ text: String((x && x.text) || "").slice(0, 300), done: !!(x && x.done) })).filter((x) => x.text);
+        if (Array.isArray(d.updates)) {
+          const old = Array.isArray(cur.updates) ? cur.updates : [];
+          const added = d.updates.slice(old.length, old.length + 20).map((u) => ({ by: user.name, text: String((u && u.text) || "").slice(0, 1000), at: Date.now() })).filter((u) => u.text);
+          next.updates = [...old, ...added];
+        }
+        next.updatedAt = Date.now();
+        await rpc("save", { coll: "tasks", id: body.id, data: next });
+        return res.status(200).json({ ok: true, id: body.id });
+      }
+      if (action === "passcode") {
+        if (!safeEq(hashPass(String(body.current || ""), user.salt), user.hash)) { await wait(800); return res.status(401).json({ error: "Current password is wrong." }); }
+        if (!okPass(body.next)) return res.status(400).json({ error: "Use at least 6 characters." });
+        const salt = crypto.randomBytes(16).toString("hex");
+        const upd = { ...user, salt, hash: hashPass(body.next, salt), ver: (+user.ver || 1) + 1 };
+        await writeUsers(users.map((u) => (u.id === user.id ? upd : u)));
+        setSession(res, upd.ver, upd.id);
+        return res.status(200).json({ ok: true });
+      }
+      return res.status(403).json({ error: "You don't have access to that." });
+    }
+
+    // ---------- team only: manage freelancers ----------
+    if (action === "user_add") {
+      const name = String(body.name || "").trim().slice(0, 40), email = String(body.email || "").trim().toLowerCase().slice(0, 120);
+      if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: "Add a name and a valid email." });
+      if (users.some((u) => sameName(u.email, email))) return res.status(409).json({ error: "That email already has access." });
+      const password = genPassword(), salt = crypto.randomBytes(16).toString("hex");
+      const u = { id: "u" + crypto.randomBytes(5).toString("hex"), name, email, role: "freelancer", salt, hash: hashPass(password, salt), ver: 1, active: true, createdAt: Date.now() };
+      await writeUsers([...users, u]);
+      return res.status(200).json({ ok: true, user: publicUser(u), password });
+    }
+    if (action === "user_reset" || action === "user_remove") {
+      const u = users.find((x) => x.id === body.id);
+      if (!u) return res.status(404).json({ error: "Not found." });
+      if (action === "user_remove") { await writeUsers(users.filter((x) => x.id !== u.id)); return res.status(200).json({ ok: true }); }
+      const password = genPassword(), salt = crypto.randomBytes(16).toString("hex");
+      await writeUsers(users.map((x) => (x.id === u.id ? { ...x, salt, hash: hashPass(password, salt), ver: (+x.ver || 1) + 1 } : x)));
+      return res.status(200).json({ ok: true, password });
+    }
 
     if (action === "all") {
       let all = await rpc("all");
       try { if (await importForms(all)) all = await rpc("all"); } catch (e) { console.error("Form import failed:", e.message); }
+      all.settings = { ...(all.settings || {}), freelancers: users.map(publicUser) };
+      all.me = { role: "team" };
       return res.status(200).json(all);
     }
 

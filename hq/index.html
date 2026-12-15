@@ -144,6 +144,12 @@ textarea{resize:vertical;min-height:84px}
  .board{grid-auto-columns:86%}
  .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}
 }
+.pbadge{font-size:12px;font-weight:600;color:var(--or-ink);background:var(--or-soft);border-radius:999px;padding:4px 10px}
+body.partner nav.tabs a:not([href="#today"]):not([href="#tasks"]){display:none}
+body.partner .who{display:none}
+#gate a{color:var(--or-ink);font-weight:600}
+.cl li code{font-size:13px}
+.cl li span.av{flex:none;width:24px}
 #gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px}
 #gate[hidden]{display:none}
 .gbox{width:min(420px,100%);display:grid;gap:14px}
@@ -160,7 +166,7 @@ textarea{resize:vertical;min-height:84px}
     <a href="#today">Today</a><a href="#tasks">Tasks</a><a href="#stuck">Stuck</a><a href="#clients">Clients</a><a href="#hiring">Hiring</a><a href="#money">Money</a><a href="#tools">Tools</a>
   </nav>
   <label class="who">You<select id="me" aria-label="You are"></select></label>
-  <button class="btn alt sm" id="teamBtn">Team</button>
+  <span class="pbadge" id="pBadge" hidden>Partner</span><button class="btn alt sm" id="teamBtn">Team</button>
 </div></header>
 <main class="wrap">
   <p class="note" id="status">Connecting...</p>
@@ -178,13 +184,20 @@ textarea{resize:vertical;min-height:84px}
 </form></dialog>
 
 <dialog id="teamDlg"><div class="dlg">
-  <h2>Team</h2>
+  <h2 id="teamTitle">Team</h2>
+  <div id="teamOnly">
   <ul class="cl" id="teamList"></ul>
   <form id="teamForm" class="inl"><input id="teamName" maxlength="30" placeholder="Add a person" aria-label="Name"><button class="btn">Add</button></form>
   <p class="note">Removing someone keeps their work; it shows as unassigned.</p>
-  <div class="extra"><h3>Team passcode</h3>
-  <form id="passForm" class="f"><label>Current passcode<input type="password" id="pcCur" autocomplete="current-password" required></label><label>New passcode (6+ characters)<input type="password" id="pcNew" autocomplete="new-password" minlength="6" required></label>
-  <p class="note full">Changing it logs everyone else out until they enter the new one.</p><p class="note warn full" id="passMsg" hidden></p><div class="full"><button class="btn alt sm">Change passcode</button></div></form></div>
+  <div class="extra"><h3>Freelancers <small class="note">see only the tasks you assign them</small></h3>
+  <ul class="cl" id="flList"></ul>
+  <form id="flForm" class="f"><label>Name<input id="flName" maxlength="40" required placeholder="e.g. Harish Parihar"></label><label>Email (their login)<input id="flEmail" type="email" maxlength="120" required placeholder="name@gmail.com"></label>
+  <div class="full"><button class="btn alt sm">Give access</button></div></form>
+  <div id="flOut" class="card2" hidden></div></div>
+  </div>
+  <div class="extra"><h3 id="passHead">Team passcode</h3>
+  <form id="passForm" class="f"><label><span class="pw-l">Current passcode</span><input type="password" id="pcCur" autocomplete="current-password" required></label><label><span class="pw-l2">New passcode</span> (6+ characters)<input type="password" id="pcNew" autocomplete="new-password" minlength="6" required></label>
+  <p class="note full" id="passNote">Changing it logs everyone else out until they enter the new one.</p><p class="note warn full" id="passMsg" hidden></p><div class="full"><button class="btn alt sm">Change passcode</button></div></form></div>
   <div class="acts"><button type="button" class="btn ghost" id="logoutBtn">Log out on this device</button><button class="btn alt" id="teamClose">Close</button></div>
 </div></dialog>
 
@@ -192,11 +205,13 @@ textarea{resize:vertical;min-height:84px}
   <div class="wm" id="gateMark"></div>
   <h1 id="gateTitle">Enter team passcode</h1>
   <p class="sub" id="gateSub">Nuance Media HQ is for the Nuance team. Ask Nishant or Lokesh for the passcode.</p>
+  <input type="email" id="gateEmail" autocomplete="username" placeholder="Your email" aria-label="Email" hidden>
   <input type="password" id="gatePass" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode" required>
   <input type="password" id="gatePass2" autocomplete="new-password" placeholder="Type it again" aria-label="Confirm passcode" hidden>
   <p class="note warn" id="gateMsg" hidden></p>
   <button class="btn" id="gateBtn">Open HQ</button>
   <p class="note">You stay logged in on this device for 60 days.</p>
+  <p class="note"><a href="#" id="gateSwitch">Freelancer? Log in with your email</a></p>
 </form></div>
 
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
@@ -253,9 +268,11 @@ function norm(c,x){
   for(const k in x)if(!(k in o))o[k]=x[k]; // keep sync fields such as sourceId
   return o;
 }
-const me=()=>$("me").value||"";
+let ROLE="team",ME="";const PARTNER=()=>ROLE==="freelancer";
+const me=()=>PARTNER()?ME:($("me").value||"");
 const cName=id=>S.clients.find(c=>c.id===id)?.name||"";
-const known=n=>n&&S.team.includes(n);
+const people=()=>[...S.team,...(S.freelancers||[]).filter(f=>f.active).map(f=>f.name).filter(n=>!S.team.includes(n))];
+const known=n=>n&&people().includes(n);
 const av=n=>`<span class="av${known(n)?"":" none"}" title="${esc(known(n)?n:"Unassigned")}">${known(n)?esc(ini(n)):"?"}</span>`;
 function setStatus(m,w){const s=$("status");s.textContent=m||"";s.className="note"+(w?" warn":"");s.hidden=!m}
 
@@ -334,10 +351,10 @@ function board(c,field,stages,items,html,emptyMsg){
   return `<div class="board">${stages.map(s=>{const its=items.filter(x=>x[field]===s);
     return `<div class="col" data-drop="${c}:${field}:${esc(s)}"><h2>${esc(s)}<small>${its.length}</small></h2>${its.map(html).join("")||`<div class="empty">${esc(emptyMsg(s))}</div>`}</div>`}).join("")}</div>`;
 }
-const personOpts=(sel,blank="Unassigned")=>`<option value="">${blank}</option>`+S.team.map(p=>`<option${p===sel?" selected":""}>${esc(p)}</option>`).join("");
+const personOpts=(sel,blank="Unassigned")=>`<option value="">${blank}</option>`+people().map(p=>`<option value="${esc(p)}"${p===sel?" selected":""}>${esc(p)}${S.team.includes(p)?"":" (freelancer)"}</option>`).join("");
 const clientOpts=(sel,blank="No client")=>`<option value="">${blank}</option>`+[...S.clients].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.id)}"${c.id===sel?" selected":""}>${esc(c.name)}</option>`).join("");
 function quickAdd(defDue){
-  if(!canWrite)return"";
+  if(!canWrite||PARTNER())return"";
   return `<form class="quick" id="quick"><input class="qt" id="qTitle" maxlength="160" placeholder="Type a task and press Enter" aria-label="New task">
   <select id="qWho" aria-label="Assign to">${personOpts(me())}</select><select id="qClient" aria-label="Client">${clientOpts(ui.client)}</select>
   <select id="qSlot" aria-label="Deadline"><option value="">Any time</option><option>First half</option><option>EOD</option></select>
@@ -346,7 +363,23 @@ function quickAdd(defDue){
 function stat(n,l,cls=""){return `<div class="st ${cls}"><b>${n}</b><span>${esc(l)}</span></div>`}
 
 const V={};
+V.ptoday=()=>{
+  const today=ymd(new Date()),wk=addD(7),mine=S.tasks;
+  const open=mine.filter(t=>t.status!=="Done"),sortP=(a,b)=>L.PRI.indexOf(a.priority)-L.PRI.indexOf(b.priority);
+  const late=open.filter(t=>t.due&&t.due<today).sort((a,b)=>a.due.localeCompare(b.due)),tod=open.filter(t=>t.due===today).sort(sortP);
+  const next=open.filter(t=>t.due>today).sort((a,b)=>a.due.localeCompare(b.due)),nod=open.filter(t=>!t.due).sort(sortP);
+  const done=mine.filter(t=>t.status==="Done").sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,8);
+  const sec=(title,list,cls,empty)=>`<section class="sec ${cls}"><h2>${title}<small>${list.length}</small></h2>${list.map(taskItem).join("")||`<div class="empty">${empty}</div>`}</section>`;
+  const h=new Date().getHours(),greet=h<12?"Good morning":h<17?"Good afternoon":"Good evening",first=ME.split(/\s+/)[0];
+  return `<div class="head"><div><h1>${greet}, <em>${esc(first)}</em></h1>
+  <div class="sub">${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}. These are the tasks Nuance Media has assigned to you. Tick a task when it's done, or open it to update its status, check off steps and post an update for the team.</div></div></div>
+  <div class="stats">${stat(tod.length,"Due today",tod.length?"hot":"")}${stat(late.length,"Overdue",late.length?"hot":"")}${stat(open.length,"Open tasks")}${stat(mine.filter(t=>t.status==="Done"&&(t.doneAt||0)>=Date.now()-7*864e5).length,"Done this week","ok")}</div>
+  <div class="cols2"><div>${late.length?sec("Overdue",late,"hot",""):""}${sec("Due today",tod,tod.length?"hot":"","Nothing due today.")}${sec("Coming up",next,"","Nothing scheduled ahead.")}</div>
+  <div>${sec("No due date",nod,"","")}${sec("Recently done",done,"","Nothing finished yet.")}</div></div>
+  <p class="note">Stuck on something from the client's side? Open the task and set its status to "Stuck" so the team can chase it.</p>`;
+};
 V.today=()=>{
+  if(PARTNER())return V.ptoday();
   const today=ymd(new Date()),wk=addD(7),mine=t=>ui.scope==="all"||!me()||t.assignee===me();
   const open=S.tasks.filter(t=>t.status!=="Done"&&t.status!==WS&&mine(t));
   const waitAll=S.tasks.filter(t=>t.status===WS&&mine(t)),fuDue=waitAll.filter(t=>!t.followUp||t.followUp<=today).sort((a,b)=>(a.followUp||"").localeCompare(b.followUp||""));
@@ -401,13 +434,13 @@ V.tasks=()=>{
   const q=ui.q.toLowerCase();
   const list=S.tasks.filter(t=>(ui.person==="All"||(ui.person==="Unassigned"?!known(t.assignee):t.assignee===ui.person))&&(!ui.client||t.client===ui.client)&&(!q||`${t.title} ${t.details} ${cName(t.client)}`.toLowerCase().includes(q)))
     .sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")||L.PRI.indexOf(a.priority)-L.PRI.indexOf(b.priority));
-  const ppl=["All",...S.team,"Unassigned"];
+  const ppl=PARTNER()?[]:["All",...people(),"Unassigned"];
   return `<div class="head"><div><h1>Tasks</h1><div class="sub">${S.tasks.filter(t=>t.status!=="Done").length} open across the team. Drag cards, or tap the arrow to move them on.</div></div>
   <div class="chips"><button class="chip" data-tv="board" aria-pressed="${ui.tv==="board"}">Board</button><button class="chip" data-tv="list" aria-pressed="${ui.tv==="list"}">List</button></div></div>
   ${quickAdd("")}
   <div class="tools"><input type="search" id="q" value="${esc(ui.q)}" placeholder="Search tasks" aria-label="Search tasks">
   <div class="chips">${ppl.map(p=>`<button class="chip" data-person="${esc(p)}" aria-pressed="${p===ui.person}">${esc(p)}</button>`).join("")}</div>
-  <select id="fClient" aria-label="Filter by client">${clientOpts(ui.client,"All clients")}</select></div>
+  ${PARTNER()?"":`<select id="fClient" aria-label="Filter by client">${clientOpts(ui.client,"All clients")}</select>`}</div>
   ${ui.tv==="board"?board("tasks","status",L.STAT,list,taskItem,s=>s==="To do"?"Nothing waiting.":"Drag a card here.")
   :list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Client</th><th>Owner</th><th>Status</th><th>Priority</th><th>Due</th></tr></thead><tbody>${list.map(t=>`<tr class="row" tabindex="0" data-open="tasks:${esc(t.id)}"><td><b>${esc(t.title)}</b></td><td>${esc(cName(t.client))}</td><td>${esc(t.assignee||"Unassigned")}</td><td>${esc(t.status)}</td><td><span class="pill p-${esc(t.priority)}">${esc(t.priority)}</span></td><td>${esc(fd(t.due))}${t.slot?" · "+esc(t.slot):""}</td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">No tasks match.</p>`}`;
 };
@@ -488,7 +521,7 @@ function renderMe(){
   s.innerHTML=`<option value="">Pick name</option>`+S.team.map(p=>`<option>${esc(p)}</option>`).join("");
   if(saved&&S.team.includes(saved))s.value=saved;
 }
-function go(){let h=location.hash.slice(1)||location.pathname.split("/").filter(Boolean).pop();if(h==="followups")h="stuck";route=V[h]?h:"today";ui.q="";render();window.scrollTo(0,0)}
+function go(){let h=location.hash.slice(1)||location.pathname.split("/").filter(Boolean).pop();if(h==="followups")h="stuck";route=V[h]?h:"today";if(PARTNER()&&!["today","tasks"].includes(route))route="today";ui.q="";render();window.scrollTo(0,0)}
 window.addEventListener("hashchange",go);
 
 function field([k,l,type,req,full],val){
@@ -510,7 +543,8 @@ function openEdit(c,r,preset={}){
   $("delBtn").hidden=!r||!canWrite;$("delBtn").textContent="Delete";delete $("delBtn").dataset.arm;
   $("saveBtn").hidden=!canWrite;
   renderExtra();
-  $("fields").querySelectorAll("input,select,textarea").forEach(x=>x.disabled=!canWrite);
+  $("fields").querySelectorAll("input,select,textarea").forEach(x=>x.disabled=!canWrite||(PARTNER()&&x.id!=="f_status"));
+  if(PARTNER()){$("delBtn").hidden=true;$("dTitle").textContent="Your task"}
   $("dlg").showModal();if(!r)$("fields").querySelector("input")?.focus();
 }
 function renderExtra(){
@@ -629,7 +663,25 @@ $("view").addEventListener("dragend",()=>{dragKey=null;document.querySelectorAll
 
 $("me").onchange=()=>{ls("nm-me",me());render()};
 function renderTeam(){$("teamList").innerHTML=S.team.map((p,i)=>`<li>${av(p)}<span>${esc(p)}</span>${canWrite?`<button type="button" class="btn ghost sm" data-ti="${i}">Remove</button>`:""}</li>`).join("")||`<li class="note">No one yet.</li>`;$("teamForm").hidden=!canWrite}
-$("teamBtn").onclick=()=>{renderTeam();$("teamDlg").showModal()};
+function renderFl(){
+  $("flList").innerHTML=(S.freelancers||[]).map(f=>`<li>${av(f.name)}<span>${esc(f.name)}<small>${esc(f.email)} · ${S.tasks.filter(t=>t.assignee===f.name&&t.status!=="Done").length} open tasks</small></span><button type="button" class="btn ghost sm" data-flreset="${esc(f.id)}">New password</button><button type="button" class="btn ghost sm" data-flrm="${esc(f.id)}">Remove access</button></li>`).join("")||`<li class="note">No freelancers yet.</li>`;
+}
+const LOGIN_URL=em=>`${location.origin}/hq?login=${encodeURIComponent(em)}`;
+function showCreds(name,email,pw){
+  const o=$("flOut"),txt=`Hi ${name.split(/\s+/)[0]}, here's your access to Nuance Media HQ, where we'll assign your tasks.\n\nLink: ${LOGIN_URL(email)}\nEmail: ${email}\nPassword: ${pw}\n\nYou'll only see the tasks assigned to you. Please change the password after your first login (Account, top right).`;
+  o.hidden=false;o.innerHTML=`<p><b>Access ready for ${esc(name)}.</b> Copy this now; the password won't be shown again.</p><pre style="white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;margin:8px 0">${esc(txt)}</pre><button type="button" class="btn sm" id="flCopy">Copy message</button>`;
+  $("flCopy").onclick=()=>copy(txt,"Message copied");
+}
+$("flForm").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("user_add",{name:$("flName").value,email:$("flEmail").value});showCreds(r.user.name,r.user.email,r.password);$("flName").value=$("flEmail").value="";await refresh();renderFl()}catch(err){toast(err.message,false)}});
+$("flList").addEventListener("click",async e=>{
+  const rs=e.target.closest("[data-flreset]"),rm=e.target.closest("[data-flrm]");const f=(S.freelancers||[]).find(x=>x.id===(rs||rm)?.dataset[rs?"flreset":"flrm"]);if(!f)return;
+  if(rs){try{const r=await api("user_reset",{id:f.id});showCreds(f.name,f.email,r.password)}catch(err){toast(err.message,false)}}
+  if(rm){if(!rm.dataset.arm){rm.dataset.arm=1;rm.textContent="Tap again to remove";return}try{await api("user_remove",{id:f.id});await refresh();renderFl();toast(`${f.name} can no longer log in. Their tasks stay.`,false)}catch(err){toast(err.message,false)}}
+});
+$("teamBtn").onclick=()=>{const p=PARTNER();$("teamOnly").hidden=p;$("teamTitle").textContent=p?"Your account":"Team";$("passHead").textContent=p?"Change your password":"Team passcode";
+  document.querySelector(".pw-l").textContent=p?"Current password":"Current passcode";document.querySelector(".pw-l2").textContent=p?"New password":"New passcode";
+  $("passNote").textContent=p?`Logged in as ${ME}.`:"Changing it logs everyone else out until they enter the new one.";$("flOut").hidden=true;
+  if(!p){renderTeam();renderFl()}$("teamDlg").showModal()};
 $("teamClose").onclick=()=>$("teamDlg").close();
 $("teamList").addEventListener("click",e=>{const b=e.target.closest("[data-ti]");if(!b)return;S.team=S.team.filter((_,i)=>i!==+b.dataset.ti);renderTeam();renderMe();render();saveSetting("team",{members:S.team})});
 $("teamForm").addEventListener("submit",e=>{e.preventDefault();const n=$("teamName").value.trim();if(!n||S.team.includes(n))return;$("teamName").value="";S.team=[...S.team,n];renderTeam();renderMe();render();saveSetting("team",{members:S.team})});
@@ -650,6 +702,10 @@ async function refresh(){
   const st=all.settings||{};
   S.team=Array.isArray(st.team?.members)?st.team.members.filter(x=>typeof x==="string"):[];
   S.roles=Array.isArray(st.hiring?.roles)?st.hiring.roles.filter(x=>typeof x==="string"):[];
+  S.freelancers=Array.isArray(st.freelancers)?st.freelancers:[];
+  const wasRole=ROLE;ROLE=all.me?.role||"team";ME=all.me?.name||"";
+  document.body.classList.toggle("partner",PARTNER());$("pBadge").hidden=!PARTNER();$("teamBtn").textContent=PARTNER()?"Account":"Team";
+  if(wasRole!==ROLE)go();
   renderMe();render();if($("teamDlg").open)renderTeam();
   if($("dlg").open&&editing?.r?.id&&editing.c==="tasks"){const f=S.tasks.find(x=>x.id===editing.r.id);if(f){editing.r.updates=f.updates;editing.r.checklist=f.checklist;renderExtra()}}
 }
@@ -660,7 +716,12 @@ db={
 };
 function startPolling(){clearInterval(polling);polling=setInterval(()=>{if(!document.hidden)refresh().catch(()=>{})},15000)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh().catch(()=>{})});
-let gateMode="login";
+let gateMode="login",gateEmailMode=false;
+const qs=new URLSearchParams(location.search);if(qs.get("login")){gateEmailMode=true;$("gateEmail").value=qs.get("login")}
+function paintGateMode(){const e=gateEmailMode&&gateMode!=="setup";$("gateEmail").hidden=!e;$("gateEmail").required=e;$("gatePass").placeholder=e?"Password":"Passcode";
+  $("gateSwitch").textContent=e?"Nuance team? Use the team passcode":"Freelancer? Log in with your email";$("gateSwitch").parentElement.hidden=gateMode==="setup";
+  if(gateMode!=="setup"){$("gateTitle").textContent=e?"Log in to Nuance HQ":"Enter team passcode";$("gateSub").textContent=e?"Use the email and password Nuance Media sent you. You'll see the tasks assigned to you.":"Nuance Media HQ is for the Nuance team. Ask Nishant or Lokesh for the passcode."}}
+$("gateSwitch").onclick=e=>{e.preventDefault();gateEmailMode=!gateEmailMode;paintGateMode();(gateEmailMode&&!$("gateEmail").value?$("gateEmail"):$("gatePass")).focus()};
 $("gateMark").innerHTML=document.querySelector(".bar .wm").innerHTML;
 function showGate(on,mode){
   if(mode)gateMode=mode;
@@ -670,20 +731,20 @@ function showGate(on,mode){
   $("gateSub").textContent=su?"Pick a passcode for Nishant and Lokesh (at least 6 characters). Share it privately; anyone with it can open HQ.":"Nuance Media HQ is for the Nuance team. Ask Nishant or Lokesh for the passcode.";
   $("gatePass2").hidden=!su;$("gatePass2").required=su;$("gateBtn").textContent=su?"Create and open HQ":"Open HQ";
   $("gatePass").autocomplete=su?"new-password":"current-password";
-  $("gateMsg").hidden=true;setTimeout(()=>$("gatePass").focus(),50);
+  $("gateMsg").hidden=true;paintGateMode();setTimeout(()=>(gateEmailMode&&!$("gateEmail").value?$("gateEmail"):$("gatePass")).focus(),50);
 }
 $("gateForm").addEventListener("submit",async e=>{
   e.preventDefault();const p=$("gatePass").value,m=$("gateMsg");m.hidden=true;
   if(gateMode==="setup"){if(p.length<6){m.textContent="Use at least 6 characters.";m.hidden=false;return}if(p!==$("gatePass2").value){m.textContent="The two passcodes don't match.";m.hidden=false;return}}
   $("gateBtn").disabled=true;
-  try{await api(gateMode==="setup"?"setup":"login",{passcode:p});$("gatePass").value=$("gatePass2").value="";showGate(false);setStatus("Loading...");await refresh();setStatus("");startPolling()}
+  try{await api(gateMode==="setup"?"setup":"login",gateEmailMode&&gateMode!=="setup"?{email:$("gateEmail").value.trim(),passcode:p}:{passcode:p});$("gatePass").value=$("gatePass2").value="";showGate(false);setStatus("Loading...");await refresh();setStatus("");startPolling()}
   catch(err){m.textContent=err.message;m.hidden=false;if(err.status===409){const st=await api("status").catch(()=>null);if(st)showGate(true,st.setup?"login":"setup")}}
   finally{$("gateBtn").disabled=false}
 });
-$("logoutBtn").onclick=async()=>{try{await api("logout")}catch(e){}$("teamDlg").close();S.tasks=[];S.clients=[];S.candidates=[];S.payments=[];lastSnap="";render();showGate(true,"login")};
+$("logoutBtn").onclick=async()=>{try{await api("logout")}catch(e){}$("teamDlg").close();const wasP=PARTNER();S.tasks=[];S.clients=[];S.candidates=[];S.payments=[];S.freelancers=[];lastSnap="";ROLE="team";ME="";document.body.classList.remove("partner");$("pBadge").hidden=true;$("teamBtn").textContent="Team";render();gateEmailMode=wasP;showGate(true,"login")};
 $("passForm").addEventListener("submit",async e=>{
   e.preventDefault();const m=$("passMsg");m.hidden=true;
-  try{await api("passcode",{current:$("pcCur").value,next:$("pcNew").value});$("pcCur").value=$("pcNew").value="";m.textContent="Passcode changed. Share the new one with the team.";m.className="note full";m.hidden=false}
+  try{await api("passcode",{current:$("pcCur").value,next:$("pcNew").value});$("pcCur").value=$("pcNew").value="";m.textContent=PARTNER()?"Password changed.":"Passcode changed. Share the new one with the team.";m.className="note full";m.hidden=false}
   catch(err){m.textContent=err.message;m.className="note warn full";m.hidden=false}
 });
 (async()=>{
