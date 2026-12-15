@@ -61,16 +61,22 @@ function getSession(req, auth, users) {
 }
 const readUsers = async () => { const r = await rpc("get", { coll: "sys", id: "users" }); return Array.isArray(r && r.list) ? r.list : []; };
 const writeUsers = (list) => rpc("save", { coll: "sys", id: "users", data: { list } });
-const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role || "freelancer", active: u.active !== false, createdAt: u.createdAt || 0 });
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role || "freelancer", active: u.active !== false, createdAt: u.createdAt || 0, clients: Array.isArray(u.clients) ? u.clients : null, lastSeen: u.lastSeen || 0 });
 const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
 const genPassword = () => { const w = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"; let p = ""; for (const b of crypto.randomBytes(12)) p += w[b % w.length]; return p.slice(0, 4) + "-" + p.slice(4, 8) + "-" + p.slice(8, 12); };
 const TASK_STATUSES = ["To do", "In progress", "Review", "Stuck", "Done"];
 
 // What a freelancer may see: only tasks assigned to them, and just the names of those tasks' clients.
+// A freelancer's clients: the ones the team granted, plus any client of a task assigned to them.
+function partnerClientIds(all, user) {
+  const ids = new Set(Array.isArray(user.clients) ? user.clients : []);
+  for (const t of all.tasks || []) if (sameName(t.assignee, user.name) && t.client) ids.add(t.client);
+  return ids;
+}
 function partnerView(all, user) {
   const tasks = (all.tasks || []).filter((t) => sameName(t.assignee, user.name));
-  const cids = new Set(tasks.map((t) => t.client).filter(Boolean));
-  const clients = (all.clients || []).filter((c) => cids.has(c.id)).map((c) => ({ id: c.id, name: c.name, stage: c.stage }));
+  const cids = partnerClientIds(all, user);
+  const clients = (all.clients || []).filter((c) => cids.has(c.id)).map((c) => ({ id: c.id, name: c.name, stage: c.stage, contact: c.contact || "", phone: c.phone || "" }));
   return { tasks, clients, candidates: [], payments: [], settings: { team: { members: [user.name] } }, me: { role: "freelancer", name: user.name, email: user.email } };
 }
 const okPass = (p) => typeof p === "string" && p.length >= 6 && p.length <= 100;
@@ -218,26 +224,52 @@ module.exports = async function handler(req, res) {
     // ---------- freelancer (partner) access: their own tasks only ----------
     if (sess.role === "freelancer") {
       const user = sess.user;
-      if (action === "all") return res.status(200).json(partnerView(await rpc("all"), user));
-      if (action === "save" && body.coll === "tasks" && validId(body.id)) {
+      if (action === "all") {
+        if (!user.lastSeen || Date.now() - user.lastSeen > 10 * 60000) { try { await writeUsers(users.map((u) => (u.id === user.id ? { ...u, lastSeen: Date.now() } : u))); } catch (e) {} }
+        return res.status(200).json(partnerView(await rpc("all"), user));
+      }
+      const T = (v, n) => String(v == null ? "" : v).slice(0, n);
+      const DATE = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
+      if (action === "save" && body.coll === "tasks") {
+        const id = body.id || newId();
+        if (!validId(id)) return res.status(400).json({ error: "Bad task." });
+        const cur = body.id ? await rpc("get", { coll: "tasks", id }) : null;
+        if (cur && !sameName(cur.assignee, user.name)) return res.status(403).json({ error: "This task isn't assigned to you." });
+        const d = body.data || {};
+        const all = await rpc("all");
+        const myClients = partnerClientIds(all, user);
+        const now = Date.now();
+        const next = cur ? { ...cur } : { createdAt: now, createdBy: user.name, updates: [], checklist: [], doneAt: null };
+        if ("title" in d || !cur) { next.title = T(d.title, 160).trim(); if (!next.title) return res.status(400).json({ error: "Give the task a title." }); }
+        if ("details" in d) next.details = T(d.details, 4000);
+        if ("client" in d) { const c = T(d.client, 80); if (c && !myClients.has(c)) return res.status(403).json({ error: "You can only use your own clients." }); next.client = c; }
+        if ("priority" in d && ["High", "Medium", "Low"].includes(d.priority)) next.priority = d.priority;
+        if ("due" in d) next.due = DATE(d.due);
+        if ("slot" in d && ["", "First half", "EOD"].includes(d.slot)) next.slot = d.slot;
+        if ("waitingOn" in d) next.waitingOn = T(d.waitingOn, 80);
+        if ("followUp" in d) next.followUp = DATE(d.followUp);
+        const st = TASK_STATUSES.includes(d.status) ? d.status : next.status || "To do";
+        if (st !== next.status) {
+          next.doneAt = st === "Done" ? now : null;
+          if (st === "Stuck" && next.status !== "Stuck") { next.waitingSince = now; next.waitingOn = next.waitingOn || "Client approval"; if (!next.followUp) next.followUp = DATE(new Date(now + 2 * 864e5 + 5.5 * 3600e3).toISOString().slice(0, 10)); }
+          next.status = st;
+        }
+        if (!next.priority) next.priority = "Medium";
+        if (Array.isArray(d.checklist)) next.checklist = d.checklist.slice(0, 100).map((x) => ({ text: T(x && x.text, 300), done: !!(x && x.done) })).filter((x) => x.text);
+        const old = Array.isArray(next.updates) ? next.updates : [];
+        const added = Array.isArray(d.updates) ? d.updates.slice(old.length, old.length + 20).map((u) => ({ by: user.name, text: T(u && u.text, 1000), at: now })).filter((u) => u.text) : [];
+        next.updates = [...old, ...(cur ? [] : [{ by: user.name, text: "Created by " + user.name, at: now }]), ...added];
+        next.assignee = user.name;
+        next.updatedAt = now;
+        await rpc("save", { coll: "tasks", id, data: next });
+        return res.status(200).json({ ok: true, id });
+      }
+      if (action === "delete" && body.coll === "tasks" && validId(body.id)) {
         const cur = await rpc("get", { coll: "tasks", id: body.id });
         if (!cur || !sameName(cur.assignee, user.name)) return res.status(403).json({ error: "This task isn't assigned to you." });
-        const d = body.data || {};
-        const next = { ...cur };
-        if (TASK_STATUSES.includes(d.status) && d.status !== cur.status) {
-          next.status = d.status;
-          next.doneAt = d.status === "Done" ? Date.now() : null;
-          if (d.status === "Stuck" && cur.status !== "Stuck") { next.waitingSince = Date.now(); next.waitingOn = cur.waitingOn || "Client approval"; }
-        }
-        if (Array.isArray(d.checklist)) next.checklist = d.checklist.slice(0, 100).map((x) => ({ text: String((x && x.text) || "").slice(0, 300), done: !!(x && x.done) })).filter((x) => x.text);
-        if (Array.isArray(d.updates)) {
-          const old = Array.isArray(cur.updates) ? cur.updates : [];
-          const added = d.updates.slice(old.length, old.length + 20).map((u) => ({ by: user.name, text: String((u && u.text) || "").slice(0, 1000), at: Date.now() })).filter((u) => u.text);
-          next.updates = [...old, ...added];
-        }
-        next.updatedAt = Date.now();
-        await rpc("save", { coll: "tasks", id: body.id, data: next });
-        return res.status(200).json({ ok: true, id: body.id });
+        if (!sameName(cur.createdBy, user.name)) return res.status(403).json({ error: "Tasks from the Nuance team can't be deleted. Mark them Done, or 'Not needed', instead." });
+        await rpc("delete", { coll: "tasks", id: body.id });
+        return res.status(200).json({ ok: true });
       }
       if (action === "passcode") {
         if (!safeEq(hashPass(String(body.current || ""), user.salt), user.hash)) { await wait(800); return res.status(401).json({ error: "Current password is wrong." }); }
@@ -260,6 +292,12 @@ module.exports = async function handler(req, res) {
       const u = { id: "u" + crypto.randomBytes(5).toString("hex"), name, email, role: "freelancer", salt, hash: hashPass(password, salt), ver: 1, active: true, createdAt: Date.now() };
       await writeUsers([...users, u]);
       return res.status(200).json({ ok: true, user: publicUser(u), password });
+    }
+    if (action === "user_clients") {
+      const u = users.find((x) => x.id === body.id);
+      if (!u || !Array.isArray(body.clients)) return res.status(400).json({ error: "Bad request." });
+      await writeUsers(users.map((x) => (x.id === u.id ? { ...x, clients: body.clients.filter(validId).slice(0, 50) } : x)));
+      return res.status(200).json({ ok: true });
     }
     if (action === "view_as") {
       const u = users.find((x) => x.id === body.id);

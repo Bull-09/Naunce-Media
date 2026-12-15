@@ -146,7 +146,8 @@ textarea{resize:vertical;min-height:84px}
 }
 #pvBar[hidden]{display:none!important}
 .pbadge{font-size:12px;font-weight:600;color:var(--or-ink);background:var(--or-soft);border-radius:999px;padding:4px 10px}
-body.partner nav.tabs a:not([href="#today"]):not([href="#tasks"]){display:none}
+body.partner nav.tabs a:not([href="#today"]):not([href="#tasks"]):not([href="#stuck"]){display:none}
+body.partner [data-scope]{display:none}
 body.partner .who{display:none}
 #gate a{color:var(--or-ink);font-weight:600}
 #gateTabs .chip{flex:1;font-weight:600}
@@ -181,7 +182,7 @@ body.partner .who{display:none}
   <div class="f" id="fields"></div>
   <div id="extra"></div>
   <div class="acts">
-    <div><button type="button" class="btn ghost" id="delBtn">Delete</button></div>
+    <div><button type="button" class="btn ghost" id="delBtn">Delete</button><button type="button" class="btn ghost" id="nnBtn" hidden>Not needed</button></div>
     <div><button type="button" class="btn alt" id="cancelBtn">Cancel</button><button type="submit" class="btn" id="saveBtn">Save</button></div>
   </div>
 </form></dialog>
@@ -192,7 +193,7 @@ body.partner .who{display:none}
   <ul class="cl" id="teamList"></ul>
   <form id="teamForm" class="inl"><input id="teamName" maxlength="30" placeholder="Add a person" aria-label="Name"><button class="btn">Add</button></form>
   <p class="note">Removing someone keeps their work; it shows as unassigned.</p>
-  <div class="extra"><h3>Freelancers <small class="note">see only the tasks you assign them</small></h3>
+  <div class="extra"><h3>Freelancers <small class="note">they see and manage only their own tasks</small></h3>
   <ul class="cl" id="flList"></ul>
   <form id="flForm" class="f"><label>Name<input id="flName" maxlength="40" required placeholder="e.g. Harish Parihar"></label><label>Email (their login)<input id="flEmail" type="email" maxlength="120" required placeholder="name@gmail.com"></label>
   <div class="full"><button class="btn alt sm">Give access</button></div></form>
@@ -295,6 +296,7 @@ async function del(c,r){
 function fail(e){
   if(e?.code==="invalid_argument"){canWrite=false;setStatus("You can view but not change this. Ask the owner for Contributor access.",true);render()}
   else if(e?.code==="quota_exceeded")setStatus("Storage is full. Delete old records, then try again.",true);
+  else if(e?.status>=400&&e?.status<500){toast(e.message,false);afterWrite()}
   else setStatus("Couldn't save just now. Check your connection and try again.",true);
 }
 async function saveSetting(doc,obj){if(db){try{await db.doc("settings/"+doc).set(obj)}catch(e){fail(e)}}}
@@ -359,7 +361,7 @@ function board(c,field,stages,items,html,emptyMsg){
 const personOpts=(sel,blank="Unassigned")=>`<option value="">${blank}</option>`+people().map(p=>`<option value="${esc(p)}"${p===sel?" selected":""}>${esc(p)}${S.team.includes(p)?"":" (freelancer)"}</option>`).join("");
 const clientOpts=(sel,blank="No client")=>`<option value="">${blank}</option>`+[...S.clients].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.id)}"${c.id===sel?" selected":""}>${esc(c.name)}</option>`).join("");
 function quickAdd(defDue){
-  if(!canWrite||PARTNER())return"";
+  if(!canWrite)return"";
   return `<form class="quick" id="quick"><input class="qt" id="qTitle" maxlength="160" placeholder="Type a task and press Enter" aria-label="New task">
   <select id="qWho" aria-label="Assign to">${personOpts(me())}</select><select id="qClient" aria-label="Client">${clientOpts(ui.client)}</select>
   <select id="qSlot" aria-label="Deadline"><option value="">Any time</option><option>First half</option><option>EOD</option></select>
@@ -370,18 +372,21 @@ function stat(n,l,cls=""){return `<div class="st ${cls}"><b>${n}</b><span>${esc(
 const V={};
 V.ptoday=()=>{
   const today=ymd(new Date()),wk=addD(7),mine=S.tasks;
-  const open=mine.filter(t=>t.status!=="Done"),sortP=(a,b)=>L.PRI.indexOf(a.priority)-L.PRI.indexOf(b.priority);
+  const stuckAll=mine.filter(t=>t.status===WS),fuDue=stuckAll.filter(t=>!t.followUp||t.followUp<=today);
+  const open=mine.filter(t=>t.status!=="Done"&&t.status!==WS),sortP=(a,b)=>L.PRI.indexOf(a.priority)-L.PRI.indexOf(b.priority);
   const late=open.filter(t=>t.due&&t.due<today).sort((a,b)=>a.due.localeCompare(b.due)),tod=open.filter(t=>t.due===today).sort(sortP);
   const next=open.filter(t=>t.due>today).sort((a,b)=>a.due.localeCompare(b.due)),nod=open.filter(t=>!t.due).sort(sortP);
   const done=mine.filter(t=>t.status==="Done").sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,8);
   const sec=(title,list,cls,empty)=>`<section class="sec ${cls}"><h2>${title}<small>${list.length}</small></h2>${list.map(taskItem).join("")||`<div class="empty">${empty}</div>`}</section>`;
   const h=new Date().getHours(),greet=h<12?"Good morning":h<17?"Good afternoon":"Good evening",first=ME.split(/\s+/)[0];
   return `<div class="head"><div><h1>${greet}, <em>${esc(first)}</em></h1>
-  <div class="sub">${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}. These are the tasks Nuance Media has assigned to you. Tick a task when it's done, or open it to update its status, check off steps and post an update for the team.</div></div></div>
+  <div class="sub">${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}. Your Nuance Media workspace: everything assigned to you and everything you add.</div></div></div>
+  ${quickAdd(today)}
   <div class="stats">${stat(tod.length,"Due today",tod.length?"hot":"")}${stat(late.length,"Overdue",late.length?"hot":"")}${stat(open.length,"Open tasks")}${stat(mine.filter(t=>t.status==="Done"&&(t.doneAt||0)>=Date.now()-7*864e5).length,"Done this week","ok")}</div>
   <div class="cols2"><div>${late.length?sec("Overdue",late,"hot",""):""}${sec("Due today",tod,tod.length?"hot":"","Nothing due today.")}${sec("Coming up",next,"","Nothing scheduled ahead.")}</div>
-  <div>${sec("No due date",nod,"","")}${sec("Recently done",done,"","Nothing finished yet.")}</div></div>
-  <p class="note">Stuck on something from the client's side? Open the task and set its status to "Stuck" so the team can chase it.</p>`;
+  <div><section class="sec ${fuDue.length?"hot":""}"><h2>Stuck: follow up today<small>${fuDue.length} of ${stuckAll.length} stuck</small></h2>${fuDue.map(fuItem).join("")||`<div class="empty">${stuckAll.length?`Nothing to chase today. <a href="#stuck">See all ${stuckAll.length} stuck</a>.`:"Nothing is stuck."}</div>`}</section>
+  ${sec("No due date",nod,"","")}${sec("Recently done",done,"","Nothing finished yet.")}</div></div>
+  <p class="note">Add your own tasks with the bar above. Waiting on the client? Set a task to "Stuck" and chase it from the Stuck tab. You can delete tasks you created; tasks from the Nuance team can be marked Done or "Not needed".</p>`;
 };
 V.today=()=>{
   if(PARTNER())return V.ptoday();
@@ -417,7 +422,7 @@ function fuItem(t){
   ${canWrite?`<div class="acts2"><button type="button" class="btn sm" data-fu="${esc(t.id)}">Followed up</button>
   <select data-fun="${esc(t.id)}" aria-label="Next follow-up in"><option value="1">next in 1 day</option><option value="2" selected>next in 2 days</option><option value="3">next in 3 days</option><option value="7">next in a week</option></select>
   ${wl?`<a class="btn alt sm" href="${esc(wl)}" target="_blank" rel="noopener">WhatsApp reminder</a>`:""}<button type="button" class="btn alt sm" data-fucopy="${esc(t.id)}">Copy reminder</button>
-  <button type="button" class="btn ghost sm" data-fuok="${esc(t.id)}">Approved, mark done</button><button type="button" class="btn ghost sm" data-fuback="${esc(t.id)}">Back to us</button></div>`:""}</div>`;
+  <button type="button" class="btn ghost sm" data-fuok="${esc(t.id)}">Approved, mark done</button><button type="button" class="btn ghost sm" data-fuback="${esc(t.id)}">${PARTNER()?"Unstuck, back to work":"Back to us"}</button></div>`:""}</div>`;
 }
 V.stuck=()=>{
   const today=ymd(new Date()),mine=t=>ui.scope==="all"||!me()||t.assignee===me();
@@ -440,7 +445,7 @@ V.tasks=()=>{
   const list=S.tasks.filter(t=>(ui.person==="All"||(ui.person==="Unassigned"?!known(t.assignee):t.assignee===ui.person))&&(!ui.client||t.client===ui.client)&&(!q||`${t.title} ${t.details} ${cName(t.client)}`.toLowerCase().includes(q)))
     .sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")||L.PRI.indexOf(a.priority)-L.PRI.indexOf(b.priority));
   const ppl=PARTNER()?[]:["All",...people(),"Unassigned"];
-  return `<div class="head"><div><h1>Tasks</h1><div class="sub">${S.tasks.filter(t=>t.status!=="Done").length} open across the team. Drag cards, or tap the arrow to move them on.</div></div>
+  return `<div class="head"><div><h1>Tasks</h1><div class="sub">${S.tasks.filter(t=>t.status!=="Done").length} open${PARTNER()?" in your workspace":" across the team"}. Drag cards, or tap the arrow to move them on.</div></div>
   <div class="chips"><button class="chip" data-tv="board" aria-pressed="${ui.tv==="board"}">Board</button><button class="chip" data-tv="list" aria-pressed="${ui.tv==="list"}">List</button></div></div>
   ${quickAdd("")}
   <div class="tools"><input type="search" id="q" value="${esc(ui.q)}" placeholder="Search tasks" aria-label="Search tasks">
@@ -526,7 +531,7 @@ function renderMe(){
   s.innerHTML=`<option value="">Pick name</option>`+S.team.map(p=>`<option>${esc(p)}</option>`).join("");
   if(saved&&S.team.includes(saved))s.value=saved;
 }
-function go(){let h=location.hash.slice(1)||location.pathname.split("/").filter(Boolean).pop();if(h==="followups")h="stuck";route=V[h]?h:"today";if(PARTNER()&&!["today","tasks"].includes(route))route="today";ui.q="";render();window.scrollTo(0,0)}
+function go(){let h=location.hash.slice(1)||location.pathname.split("/").filter(Boolean).pop();if(h==="followups")h="stuck";route=V[h]?h:"today";if(PARTNER()&&!["today","tasks","stuck"].includes(route))route="today";ui.q="";render();window.scrollTo(0,0)}
 window.addEventListener("hashchange",go);
 
 function field([k,l,type,req,full],val){
@@ -548,8 +553,10 @@ function openEdit(c,r,preset={}){
   $("delBtn").hidden=!r||!canWrite;$("delBtn").textContent="Delete";delete $("delBtn").dataset.arm;
   $("saveBtn").hidden=!canWrite;
   renderExtra();
-  $("fields").querySelectorAll("input,select,textarea").forEach(x=>x.disabled=!canWrite||(PARTNER()&&x.id!=="f_status"));
-  if(PARTNER()){$("delBtn").hidden=true;$("dTitle").textContent="Your task";["f_waitingOn","f_followUp"].forEach(id=>{const el=$(id);if(el)el.closest("label").style.display="none"})}
+  $("fields").querySelectorAll("input,select,textarea").forEach(x=>x.disabled=!canWrite||(PARTNER()&&x.id==="f_assignee"));
+  $("nnBtn").hidden=true;
+  if(PARTNER()){const own=!r||r.createdBy===ME;$("delBtn").hidden=!r||!own||!canWrite;$("nnBtn").hidden=!r||own||!canWrite||r.status==="Done";$("dTitle").textContent=r?"Your task":"New task";
+    if(!r)$("f_assignee").value=ME;}
   $("dlg").showModal();if(!r)$("fields").querySelector("input")?.focus();
 }
 function renderExtra(){
@@ -586,6 +593,7 @@ $("form").addEventListener("submit",async ev=>{
   $("dlg").close();await put(c,n);
 });
 $("cancelBtn").onclick=()=>$("dlg").close();
+$("nnBtn").onclick=async()=>{const n={...editing.r,status:"Done"};logT(n,"Marked not needed");n.doneAt=Date.now();$("dlg").close();await put("tasks",n);toast("Marked as not needed. It moved to Done.",false)};
 $("delBtn").onclick=async()=>{const b=$("delBtn");if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Tap again to delete";return}
   const {c,r}=editing;$("dlg").close();await del(c,r)};
 async function autoSaveTask(){
@@ -669,15 +677,20 @@ $("view").addEventListener("dragend",()=>{dragKey=null;document.querySelectorAll
 $("me").onchange=()=>{ls("nm-me",me());render()};
 function renderTeam(){$("teamList").innerHTML=S.team.map((p,i)=>`<li>${av(p)}<span>${esc(p)}</span>${canWrite?`<button type="button" class="btn ghost sm" data-ti="${i}">Remove</button>`:""}</li>`).join("")||`<li class="note">No one yet.</li>`;$("teamForm").hidden=!canWrite}
 function renderFl(){
-  $("flList").innerHTML=(S.freelancers||[]).map(f=>`<li>${av(f.name)}<span>${esc(f.name)}<small>${esc(f.email)} · ${S.tasks.filter(t=>t.assignee===f.name&&t.status!=="Done").length} open tasks</small></span><button type="button" class="btn ghost sm" data-flview="${esc(f.id)}">View as ${esc(f.name.split(/\s+/)[0])}</button><button type="button" class="btn ghost sm" data-flreset="${esc(f.id)}">New password</button><button type="button" class="btn ghost sm" data-flrm="${esc(f.id)}">Remove access</button></li>`).join("")||`<li class="note">No freelancers yet.</li>`;
+  const ago=ms=>{if(!ms)return"never logged in";const m=Math.round((Date.now()-ms)/60000);return m<60?`active ${m<2?"just now":m+" min ago"}`:m<1440?`active ${Math.round(m/60)}h ago`:`active ${fd(ymd(new Date(ms)))}`};
+  $("flList").innerHTML=(S.freelancers||[]).map(f=>{const mine=S.tasks.filter(t=>t.assignee===f.name),cl=f.clients||[];
+  return `<li style="flex-wrap:wrap">${av(f.name)}<span>${esc(f.name)}<small>${esc(f.email)} · ${mine.filter(t=>t.status!=="Done").length} open · ${mine.filter(t=>t.status==="Done"&&(t.doneAt||0)>=Date.now()-7*864e5).length} done this week · ${ago(f.lastSeen)}</small>
+  <small style="margin-top:6px">Clients they can work on: ${S.clients.filter(c=>c.stage!=="Lost").map(c=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;color:var(--ink)"><input type="checkbox" data-flcl="${esc(f.id)}" value="${esc(c.id)}"${cl.includes(c.id)?" checked":""} style="min-height:0;width:16px;height:16px">${esc(c.name)}</label>`).join("")||"add a client first"}</small></span><button type="button" class="btn ghost sm" data-flview="${esc(f.id)}">View as ${esc(f.name.split(/\s+/)[0])}</button><button type="button" class="btn ghost sm" data-flreset="${esc(f.id)}">New password</button><button type="button" class="btn ghost sm" data-flrm="${esc(f.id)}">Remove access</button></li>`}).join("")||`<li class="note">No freelancers yet.</li>`;
 }
 const LOGIN_URL=em=>`${location.origin}/hq?login=${encodeURIComponent(em)}`;
 function showCreds(name,email,pw){
-  const o=$("flOut"),txt=`Hi ${name.split(/\s+/)[0]}, here's your access to Nuance Media HQ, where we'll assign your tasks.\n\nLink: ${LOGIN_URL(email)}\nEmail: ${email}\nPassword: ${pw}\n\nYou'll only see the tasks assigned to you. Please change the password after your first login (Account, top right).`;
+  const o=$("flOut"),txt=`Hi ${name.split(/\s+/)[0]}, here's your access to Nuance Media HQ, where we'll assign your tasks.\n\nLink: ${LOGIN_URL(email)}\nEmail: ${email}\nPassword: ${pw}\n\nYou'll see your tasks and can add, update and complete them. Please change the password after your first login (Account, top right).`;
   o.hidden=false;o.innerHTML=`<p><b>Access ready for ${esc(name)}.</b> Copy this now; the password won't be shown again.</p><pre style="white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;margin:8px 0">${esc(txt)}</pre><button type="button" class="btn sm" id="flCopy">Copy message</button>`;
   $("flCopy").onclick=()=>copy(txt,"Message copied");
 }
 $("flForm").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("user_add",{name:$("flName").value,email:$("flEmail").value});showCreds(r.user.name,r.user.email,r.password);$("flName").value=$("flEmail").value="";await refresh();renderFl()}catch(err){toast(err.message,false)}});
+$("flList").addEventListener("change",async e=>{const x=e.target.closest("[data-flcl]");if(!x)return;const id=x.dataset.flcl;
+  const clients=[...document.querySelectorAll(`[data-flcl="${CSS.escape(id)}"]:checked`)].map(i=>i.value);try{await api("user_clients",{id,clients});toast("Client access saved.",false);lastSnap="";await refresh()}catch(err){toast(err.message,false)}});
 $("flList").addEventListener("click",async e=>{
   const vw=e.target.closest("[data-flview]");if(vw){PREVIEW=vw.dataset.flview;lastSnap="";$("teamDlg").close();location.hash="today";await refresh().catch(err=>{PREVIEW=null;toast(err.message,false)});return}
   const rs=e.target.closest("[data-flreset]"),rm=e.target.closest("[data-flrm]");const f=(S.freelancers||[]).find(x=>x.id===(rs||rm)?.dataset[rs?"flreset":"flrm"]);if(!f)return;
