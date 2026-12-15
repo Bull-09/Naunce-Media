@@ -149,6 +149,7 @@ textarea{resize:vertical;min-height:84px}
 body.partner nav.tabs a:not([href="#today"]):not([href="#tasks"]){display:none}
 body.partner .who{display:none}
 #gate a{color:var(--or-ink);font-weight:600}
+#gateTabs .chip{flex:1;font-weight:600}
 .cl li code{font-size:13px}
 .cl li span.av{flex:none;width:24px}
 #gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px}
@@ -205,6 +206,8 @@ body.partner .who{display:none}
 
 <div id="gate" hidden><form id="gateForm" class="gbox">
   <div class="wm" id="gateMark"></div>
+  <div class="chips" id="gateTabs" role="tablist" aria-label="Who is logging in"><button type="button" class="chip" data-gt="team" role="tab">Nuance team</button><button type="button" class="chip" data-gt="free" role="tab">Freelancer</button></div>
+  <p class="note warn" id="gateSwitchNote" hidden></p>
   <h1 id="gateTitle">Enter team passcode</h1>
   <p class="sub" id="gateSub">Nuance Media HQ is for the Nuance team. Ask Nishant or Lokesh for the passcode.</p>
   <input type="email" id="gateEmail" autocomplete="username" placeholder="Your email" aria-label="Email" hidden>
@@ -724,8 +727,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh().
 let gateMode="login",gateEmailMode=false;
 const qs=new URLSearchParams(location.search);if(qs.get("login")){gateEmailMode=true;$("gateEmail").value=qs.get("login")}
 function paintGateMode(){const e=gateEmailMode&&gateMode!=="setup";$("gateEmail").hidden=!e;$("gateEmail").required=e;$("gatePass").placeholder=e?"Password":"Passcode";
-  $("gateSwitch").textContent=e?"Nuance team? Use the team passcode":"Freelancer? Log in with your email";$("gateSwitch").parentElement.hidden=gateMode==="setup";
+  $("gateSwitch").textContent=e?"Nuance team? Use the team passcode":"Freelancer? Log in with your email";$("gateSwitch").parentElement.hidden=true;
+  $("gateTabs").hidden=gateMode==="setup";document.querySelectorAll("[data-gt]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.gt==="free")===e)));
+  $("gatePass").autocomplete=e?"current-password":"off";$("gatePass").name=e?"password":"team-passcode";
   if(gateMode!=="setup"){$("gateTitle").textContent=e?"Log in to Nuance HQ":"Enter team passcode";$("gateSub").textContent=e?"Use the email and password Nuance Media sent you. You'll see the tasks assigned to you.":"Nuance Media HQ is for the Nuance team. Ask Nishant or Lokesh for the passcode."}}
+document.querySelectorAll("[data-gt]").forEach(b=>b.onclick=()=>{gateEmailMode=b.dataset.gt==="free";$("gateMsg").hidden=true;paintGateMode();(gateEmailMode&&!$("gateEmail").value?$("gateEmail"):$("gatePass")).focus()});
 $("gateSwitch").onclick=e=>{e.preventDefault();gateEmailMode=!gateEmailMode;paintGateMode();(gateEmailMode&&!$("gateEmail").value?$("gateEmail"):$("gatePass")).focus()};
 $("gateMark").innerHTML=document.querySelector(".bar .wm").innerHTML;
 function showGate(on,mode){
@@ -742,8 +748,8 @@ $("gateForm").addEventListener("submit",async e=>{
   e.preventDefault();const p=$("gatePass").value,m=$("gateMsg");m.hidden=true;
   if(gateMode==="setup"){if(p.length<6){m.textContent="Use at least 6 characters.";m.hidden=false;return}if(p!==$("gatePass2").value){m.textContent="The two passcodes don't match.";m.hidden=false;return}}
   $("gateBtn").disabled=true;
-  try{await api(gateMode==="setup"?"setup":"login",gateEmailMode&&gateMode!=="setup"?{email:$("gateEmail").value.trim(),passcode:p}:{passcode:p});$("gatePass").value=$("gatePass2").value="";showGate(false);setStatus("Loading...");await refresh();setStatus("");startPolling()}
-  catch(err){m.textContent=err.message;m.hidden=false;if(err.status===409){const st=await api("status").catch(()=>null);if(st)showGate(true,st.setup?"login":"setup")}}
+  try{await api(gateMode==="setup"?"setup":"login",gateEmailMode&&gateMode!=="setup"?{email:$("gateEmail").value.trim(),passcode:p.trim()}:{passcode:p});$("gatePass").value=$("gatePass2").value="";showGate(false);setStatus("Loading...");await refresh();setStatus("");startPolling()}
+  catch(err){m.textContent=err.message+(!gateEmailMode&&err.status===401?" Freelancers: tap the Freelancer tab above and log in with your email.":"");m.hidden=false;if(err.status===409){const st=await api("status").catch(()=>null);if(st)showGate(true,st.setup?"login":"setup")}}
   finally{$("gateBtn").disabled=false}
 });
 $("logoutBtn").onclick=async()=>{try{await api("logout")}catch(e){}$("teamDlg").close();const wasP=PARTNER();S.tasks=[];S.clients=[];S.candidates=[];S.payments=[];S.freelancers=[];lastSnap="";ROLE="team";ME="";document.body.classList.remove("partner");$("pBadge").hidden=true;$("teamBtn").textContent="Team";render();gateEmailMode=wasP;showGate(true,"login")};
@@ -756,6 +762,8 @@ $("passForm").addEventListener("submit",async e=>{
   setStatus("Connecting...");
   try{const st=await api("status");
     if(!st.authed){setStatus("");showGate(true,st.setup?"login":"setup");return}
+    if(qs.get("login")&&st.role==="team"){setStatus("");gateEmailMode=true;showGate(true,"login");$("gateSwitchNote").textContent="This browser is logged in as the Nuance team. Logging in here switches it to the freelancer's account. (To just look, use Team, then View as, instead.)";$("gateSwitchNote").hidden=false;
+      $("gateSwitchNote").insertAdjacentHTML("afterend",'<p class="note"><a href="/hq" id="gateBack">Back to the team dashboard</a></p>');return}
     await refresh();setStatus("");startPolling();
   }catch(e){if(e.code!=="auth")setStatus("Couldn't reach Nuance HQ. Check your connection and reload.",true)}
 })();

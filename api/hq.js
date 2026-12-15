@@ -193,7 +193,7 @@ module.exports = async function handler(req, res) {
 
     if (action === "login" && body.email) {
       const u = users.find((x) => sameName(x.email, body.email) && x.active !== false);
-      if (!u || typeof body.passcode !== "string" || !safeEq(hashPass(body.passcode, u.salt), u.hash)) {
+      if (!u || typeof body.passcode !== "string" || !safeEq(hashPass(body.passcode.trim(), u.salt), u.hash)) {
         await wait(800);
         return res.status(401).json({ error: "Email or password is wrong." });
       }
