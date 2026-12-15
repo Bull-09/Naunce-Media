@@ -261,6 +261,11 @@ module.exports = async function handler(req, res) {
       await writeUsers([...users, u]);
       return res.status(200).json({ ok: true, user: publicUser(u), password });
     }
+    if (action === "view_as") {
+      const u = users.find((x) => x.id === body.id);
+      if (!u) return res.status(404).json({ error: "Not found." });
+      return res.status(200).json({ ...partnerView(await rpc("all"), u), preview: true });
+    }
     if (action === "user_reset" || action === "user_remove") {
       const u = users.find((x) => x.id === body.id);
       if (!u) return res.status(404).json({ error: "Not found." });
