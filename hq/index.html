@@ -322,6 +322,15 @@ function waLink(t){
   if(ph.length===10)ph="91"+ph;
   return ph.length>=11?`https://wa.me/${ph}?text=${encodeURIComponent(waText(t))}`:"";
 }
+const isFree=n=>(S.freelancers||[]).some(f=>f.name===n);
+function stampAssign(n,old){ // who handed this task to whom
+  if(!n.assignee||(old&&old.assignee===n.assignee))return;
+  if(PARTNER()){if(!old)n.assignedBy=ME;return}
+  n.assignedBy=me()||"Nuance team";n.assignedAt=Date.now();
+  if(isFree(n.assignee)&&!me())toast(`Tip: pick your name under "You" so ${n.assignee.split(" ")[0]} sees who assigned it.`,false);
+}
+const assigner=t=>t.assignedBy&&t.assignedBy!==t.assignee?t.assignedBy:(t.createdBy===t.assignee?"":(isFree(t.assignee)||PARTNER()?"Nuance team":""));
+const fromTxt=t=>assigner(t)?`from ${assigner(t)}`:"";
 function logT(t,text){t.updates=[...(t.updates||[]),{by:me(),text,at:Date.now()}]}
 async function setStage(c,r,field,val){
   if(!r||r[field]===val||!canWrite)return;
@@ -338,7 +347,7 @@ function taskItem(t){
   return `<div class="item${t.status==="Done"?" done":""}" role="button" tabindex="0" draggable="${canWrite}" data-drag="tasks:${esc(t.id)}" data-open="tasks:${esc(t.id)}">
   ${canWrite?`<button type="button" class="chk" data-done="${esc(t.id)}" aria-label="${t.status==="Done"?"Mark not done":"Mark done"}">&#10003;</button>`:"<span></span>"}
   <div><div class="t">${esc(t.title)}</div><div class="meta">${av(t.assignee)}
-  ${t.client?`<span>${esc(cName(t.client))}</span>`:""}
+  ${t.client?`<span>${esc(cName(t.client))}</span>`:""}${fromTxt(t)?`<span class="pill">${esc(fromTxt(t))}</span>`:""}
   ${t.slot?`<span class="pill s-${t.slot==="EOD"?"EOD":"First"}">${esc(t.slot)}</span>`:""}
   <span class="pill p-${esc(t.priority)}">${esc(t.priority)}</span>
   ${t.due?`<span class="${late?"late":""}">${late?"Late, ":""}${t.due===today?"Today":esc(fd(t.due))}</span>`:""}${cl}
@@ -442,17 +451,19 @@ V.stuck=()=>{
 };
 V.tasks=()=>{
   const q=ui.q.toLowerCase();
-  const list=S.tasks.filter(t=>(ui.person==="All"||(ui.person==="Unassigned"?!known(t.assignee):t.assignee===ui.person))&&(!ui.client||t.client===ui.client)&&(!q||`${t.title} ${t.details} ${cName(t.client)}`.toLowerCase().includes(q)))
+  const fromOf=t=>assigner(t)||"Added by me";
+  const list=S.tasks.filter(t=>(PARTNER()?(ui.from==="All"||!ui.from||fromOf(t)===ui.from):(ui.person==="All"||(ui.person==="Unassigned"?!known(t.assignee):ui.person==="Freelancers"?isFree(t.assignee):t.assignee===ui.person)))&&(!ui.client||t.client===ui.client)&&(!q||`${t.title} ${t.details} ${cName(t.client)}`.toLowerCase().includes(q)))
     .sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")||L.PRI.indexOf(a.priority)-L.PRI.indexOf(b.priority));
-  const ppl=PARTNER()?[]:["All",...people(),"Unassigned"];
+  const ppl=PARTNER()?[]:["All",...people(),...((S.freelancers||[]).length?["Freelancers"]:[]),"Unassigned"];
+  const froms=PARTNER()?["All",...[...new Set(S.tasks.map(fromOf))].sort((a,b)=>a==="Added by me"?1:b==="Added by me"?-1:a.localeCompare(b))]:[];
   return `<div class="head"><div><h1>Tasks</h1><div class="sub">${S.tasks.filter(t=>t.status!=="Done").length} open${PARTNER()?" in your workspace":" across the team"}. Drag cards, or tap the arrow to move them on.</div></div>
   <div class="chips"><button class="chip" data-tv="board" aria-pressed="${ui.tv==="board"}">Board</button><button class="chip" data-tv="list" aria-pressed="${ui.tv==="list"}">List</button></div></div>
   ${quickAdd("")}
   <div class="tools"><input type="search" id="q" value="${esc(ui.q)}" placeholder="Search tasks" aria-label="Search tasks">
-  <div class="chips">${ppl.map(p=>`<button class="chip" data-person="${esc(p)}" aria-pressed="${p===ui.person}">${esc(p)}</button>`).join("")}</div>
+  <div class="chips">${ppl.map(p=>`<button class="chip" data-person="${esc(p)}" aria-pressed="${p===ui.person}">${esc(p)}</button>`).join("")}${froms.map(f=>`<button class="chip" data-from="${esc(f)}" aria-pressed="${f===(ui.from||"All")}">${esc(f==="All"?"All":f==="Added by me"?f:"From "+f)}</button>`).join("")}</div>
   ${PARTNER()?"":`<select id="fClient" aria-label="Filter by client">${clientOpts(ui.client,"All clients")}</select>`}</div>
   ${ui.tv==="board"?board("tasks","status",L.STAT,list,taskItem,s=>s==="To do"?"Nothing waiting.":"Drag a card here.")
-  :list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Client</th><th>Owner</th><th>Status</th><th>Priority</th><th>Due</th></tr></thead><tbody>${list.map(t=>`<tr class="row" tabindex="0" data-open="tasks:${esc(t.id)}"><td><b>${esc(t.title)}</b></td><td>${esc(cName(t.client))}</td><td>${esc(t.assignee||"Unassigned")}</td><td>${esc(t.status)}</td><td><span class="pill p-${esc(t.priority)}">${esc(t.priority)}</span></td><td>${esc(fd(t.due))}${t.slot?" · "+esc(t.slot):""}</td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">No tasks match.</p>`}`;
+  :list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Client</th><th>${PARTNER()?"From":"Owner"}</th><th>Status</th><th>Priority</th><th>Due</th></tr></thead><tbody>${list.map(t=>`<tr class="row" tabindex="0" data-open="tasks:${esc(t.id)}"><td><b>${esc(t.title)}</b></td><td>${esc(cName(t.client))}</td><td>${esc(PARTNER()?fromOf(t):t.assignee||"Unassigned")}</td><td>${esc(t.status)}</td><td><span class="pill p-${esc(t.priority)}">${esc(t.priority)}</span></td><td>${esc(fd(t.due))}${t.slot?" · "+esc(t.slot):""}</td></tr>`).join("")}</tbody></table></div>`:`<p class="empty">No tasks match.</p>`}`;
 };
 V.clients=()=>{
   const q=ui.q.toLowerCase(),list=S.clients.filter(c=>!q||`${c.name} ${c.contact} ${c.services}`.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
@@ -562,6 +573,7 @@ function openEdit(c,r,preset={}){
 function renderExtra(){
   const {c,r}=editing;let h="";
   if(c==="tasks"){
+    if(r.id&&r.assignee)h+=`<p class="note" style="margin-top:14px">${r.assignedBy&&r.assignedBy!==r.assignee?`Assigned to <b>${esc(r.assignee)}</b> by <b>${esc(r.assignedBy)}</b>${r.assignedAt?" on "+esc(fd(ymd(new Date(r.assignedAt)))):""}.`:r.createdBy===r.assignee?`Added by ${esc(r.assignee)} themselves.`:`Assigned to <b>${esc(r.assignee)}</b>.`}</p>`;
     h+=`<div class="extra"><h3>Steps</h3><ul class="cl">${r.checklist.map((x,i)=>`<li class="${x.done?"dn":""}"><input type="checkbox" data-ck="${i}"${x.done?" checked":""}${canWrite?"":" disabled"} aria-label="Step done"><span>${esc(x.text)}</span>${canWrite?`<button type="button" class="x" data-ckdel="${i}" aria-label="Remove step">&times;</button>`:""}</li>`).join("")||`<li class="note">No steps. Break the task down below.</li>`}</ul>
     ${canWrite?`<div class="inl"><input id="ckNew" maxlength="200" placeholder="Add a step and press Enter" aria-label="New step"><button type="button" class="btn alt sm" id="ckAdd">Add</button></div>`:""}</div>`;
     if(r.id)h+=`<div class="extra"><h3>Updates</h3><ul class="cl">${[...r.updates].reverse().map(u=>`<li><span>${esc(u.text)}<small>${esc(u.by||"Someone")} · ${esc(ft(u.at))}</small></span></li>`).join("")||`<li class="note">No updates yet.</li>`}</ul>
@@ -583,7 +595,7 @@ $("form").addEventListener("submit",async ev=>{
   ev.preventDefault();if(!canWrite)return;
   const {c,r:old}=editing,n=readForm();
   const req=SPEC[c].f.find(f=>f[3]&&!String(n[f[0]]).trim()&&f[2]!=="number");if(req){$("f_"+req[0]).focus();return}
-  if(c==="tasks")enterWaiting(n,old.id?old:null);
+  if(c==="tasks"){enterWaiting(n,old.id?old:null);stampAssign(n,old.id?old:null)}
   if(c==="tasks"&&old.id){
     if(old.status!==n.status){n.doneAt=n.status==="Done"?Date.now():null;logT(n,`Moved to ${n.status}`)}
     if(old.assignee!==n.assignee)logT(n,`Assigned to ${n.assignee||"nobody"}`);
@@ -630,6 +642,7 @@ $("view").addEventListener("click",async e=>{
   if(b=g("[data-tv]")){ui.tv=b.dataset.tv;ls("nm-tv",ui.tv);return render()}
   if(b=g("[data-cv]")){ui.cv=b.dataset.cv;ls("nm-cv",ui.cv);return render()}
   if(b=g("[data-person]")){ui.person=b.dataset.person;return render()}
+  if(b=g("[data-from]")){ui.from=b.dataset.from;return render()}
   if(b=g("[data-delrole]")){S.roles=S.roles.filter((_,i)=>i!==+b.dataset.delrole);render();return saveSetting("hiring",{roles:S.roles})}
   if(b=g("[data-qdel]")){qrows.splice(+b.dataset.qdel,1);saveQ();return render()}
   if(b=g("[data-copy]"))return copy(b.dataset.copy,"Link copied");
@@ -654,15 +667,15 @@ $("view").addEventListener("submit",async e=>{
   e.preventDefault();
   if(e.target.id==="quick"){
     const title=$("qTitle").value.trim();if(!title){$("qTitle").focus();return}
-    const n={...JSON.parse(JSON.stringify(SPEC.tasks.d)),title,assignee:$("qWho").value,client:$("qClient").value,slot:$("qSlot").value,due:$("qDue").value};
-    if(n.slot&&!n.due)n.due=ymd(new Date());
+    const n={...JSON.parse(JSON.stringify(SPEC.tasks.d)),title,assignee:PARTNER()?ME:$("qWho").value,client:$("qClient").value,slot:$("qSlot").value,due:$("qDue").value};
+    stampAssign(n,null);if(n.slot&&!n.due)n.due=ymd(new Date());
     if(n.slot==="First half"||n.slot==="EOD")n.priority="High";
     $("qTitle").value="";await put("tasks",n);$("qTitle")?.focus();
   }
   if(e.target.id==="fuAdd"){
     const title=$("fuTitle").value.trim();if(!title){$("fuTitle").focus();return}
-    const n={...JSON.parse(JSON.stringify(SPEC.tasks.d)),title,client:$("fuClient").value,assignee:$("fuWho").value,status:WS,priority:"High",waitingOn:$("fuOn").value,followUp:$("fuDate").value||addD(2),waitingSince:Date.now()};
-    n.updates=[{by:me(),text:`Stuck on ${n.waitingOn.toLowerCase()}`,at:Date.now()}];
+    const n={...JSON.parse(JSON.stringify(SPEC.tasks.d)),title,client:$("fuClient").value,assignee:PARTNER()?ME:$("fuWho").value,status:WS,priority:"High",waitingOn:$("fuOn").value,followUp:$("fuDate").value||addD(2),waitingSince:Date.now()};
+    n.updates=[{by:me(),text:`Stuck on ${n.waitingOn.toLowerCase()}`,at:Date.now()}];stampAssign(n,null);
     $("fuTitle").value="";await put("tasks",n);$("fuTitle")?.focus();
   }
   if(e.target.id==="roleForm"){const v=$("roleName").value.trim();if(!v||S.roles.includes(v))return;S.roles=[...S.roles,v];render();await saveSetting("hiring",{roles:S.roles})}
@@ -680,7 +693,7 @@ function renderFl(){
   const ago=ms=>{if(!ms)return"never logged in";const m=Math.round((Date.now()-ms)/60000);return m<60?`active ${m<2?"just now":m+" min ago"}`:m<1440?`active ${Math.round(m/60)}h ago`:`active ${fd(ymd(new Date(ms)))}`};
   $("flList").innerHTML=(S.freelancers||[]).map(f=>{const mine=S.tasks.filter(t=>t.assignee===f.name),cl=f.clients||[];
   return `<li style="flex-wrap:wrap">${av(f.name)}<span>${esc(f.name)}<small>${esc(f.email)} · ${mine.filter(t=>t.status!=="Done").length} open · ${mine.filter(t=>t.status==="Done"&&(t.doneAt||0)>=Date.now()-7*864e5).length} done this week · ${ago(f.lastSeen)}</small>
-  <small style="margin-top:6px">Clients they can work on: ${S.clients.filter(c=>c.stage!=="Lost").map(c=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;color:var(--ink)"><input type="checkbox" data-flcl="${esc(f.id)}" value="${esc(c.id)}"${cl.includes(c.id)?" checked":""} style="min-height:0;width:16px;height:16px">${esc(c.name)}</label>`).join("")||"add a client first"}</small></span><button type="button" class="btn ghost sm" data-flview="${esc(f.id)}">View as ${esc(f.name.split(/\s+/)[0])}</button><button type="button" class="btn ghost sm" data-flreset="${esc(f.id)}">New password</button><button type="button" class="btn ghost sm" data-flrm="${esc(f.id)}">Remove access</button></li>`}).join("")||`<li class="note">No freelancers yet.</li>`;
+  <small style="margin-top:6px">Clients they can work on: ${S.clients.filter(c=>c.stage!=="Lost").map(c=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;color:var(--ink)"><input type="checkbox" data-flcl="${esc(f.id)}" value="${esc(c.id)}"${cl.includes(c.id)?" checked":""} style="min-height:0;width:16px;height:16px">${esc(c.name)}</label>`).join("")||"add a client first"}</small></span><button type="button" class="btn sm" data-flgive="${esc(f.id)}">Give ${esc(f.name.split(/\s+/)[0])} a task</button><button type="button" class="btn ghost sm" data-flview="${esc(f.id)}">View as ${esc(f.name.split(/\s+/)[0])}</button><button type="button" class="btn ghost sm" data-flreset="${esc(f.id)}">New password</button><button type="button" class="btn ghost sm" data-flrm="${esc(f.id)}">Remove access</button></li>`}).join("")||`<li class="note">No freelancers yet.</li>`;
 }
 const LOGIN_URL=em=>`${location.origin}/hq?login=${encodeURIComponent(em)}`;
 function showCreds(name,email,pw){
@@ -692,6 +705,7 @@ $("flForm").addEventListener("submit",async e=>{e.preventDefault();try{const r=a
 $("flList").addEventListener("change",async e=>{const x=e.target.closest("[data-flcl]");if(!x)return;const id=x.dataset.flcl;
   const clients=[...document.querySelectorAll(`[data-flcl="${CSS.escape(id)}"]:checked`)].map(i=>i.value);try{await api("user_clients",{id,clients});toast("Client access saved.",false);lastSnap="";await refresh()}catch(err){toast(err.message,false)}});
 $("flList").addEventListener("click",async e=>{
+  const gv=e.target.closest("[data-flgive]");if(gv){const f=(S.freelancers||[]).find(x=>x.id===gv.dataset.flgive);if(!f)return;$("teamDlg").close();openEdit("tasks",null,{assignee:f.name,client:(f.clients||[])[0]||"",priority:"High"});return}
   const vw=e.target.closest("[data-flview]");if(vw){PREVIEW=vw.dataset.flview;lastSnap="";$("teamDlg").close();location.hash="today";await refresh().catch(err=>{PREVIEW=null;toast(err.message,false)});return}
   const rs=e.target.closest("[data-flreset]"),rm=e.target.closest("[data-flrm]");const f=(S.freelancers||[]).find(x=>x.id===(rs||rm)?.dataset[rs?"flreset":"flrm"]);if(!f)return;
   if(rs){try{const r=await api("user_reset",{id:f.id});showCreds(f.name,f.email,r.password)}catch(err){toast(err.message,false)}}
